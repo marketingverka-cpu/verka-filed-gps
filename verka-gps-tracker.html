@@ -1,0 +1,2743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Verka Pro Field GPS Tracker</title>
+
+<!-- Leaflet CSS for embedded high-precision interactive map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<style>
+  :root {
+    --verka-red: #c8102e;
+    --verka-red-dark: #970a20;
+    --verka-red-light: #fbebee;
+    --verka-blue: #0b3b60;
+    --ink: #1a1e21;
+    --ink-secondary: #5a6571;
+    --card-bg: #ffffff;
+    --page-bg: #f5f6f9;
+    --border: #e2e6eb;
+    --ok-green: #0d8a43;
+    --ok-light: #e8f7ee;
+    --warn-amber: #b86800;
+    --warn-light: #fff5e6;
+    --err-red: #d32f2f;
+    --err-light: #fdeeee;
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 2px 6px rgba(0,0,0,0.05);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.08);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ink: #f0f3f6;
+      --ink-secondary: #9aa7b5;
+      --card-bg: #1c2228;
+      --page-bg: #111519;
+      --border: #2d3742;
+      --verka-red-light: #36141a;
+      --ok-light: #102d1d;
+      --warn-light: #332009;
+      --err-light: #361414;
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 16px) env(safe-area-inset-left, 0px);
+  }
+
+  .app-wrap {
+    width: 100%;
+    max-width: 480px;
+    padding: 16px 14px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-logo {
+    width: 42px;
+    height: 42px;
+    background: linear-gradient(135deg, var(--verka-red), var(--verka-red-dark));
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    box-shadow: 0 4px 12px rgba(200, 16, 46, 0.35);
+    flex-shrink: 0;
+  }
+  .brand-logo svg { width: 24px; height: 24px; fill: currentColor; }
+  .brand-text h1 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+    letter-spacing: -0.3px;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .brand-text p {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    margin: 2px 0 0;
+    font-weight: 500;
+  }
+  .header-actions {
+    display: flex;
+    gap: 6px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--ink-secondary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover { background: var(--border); color: var(--ink); }
+  .icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+  /* Cards */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Staff Metadata Card */
+  .staff-card {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .staff-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .staff-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .input-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .input-field label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+  .input-field input {
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--page-bg);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-field input:focus { border-color: var(--verka-red); }
+
+  /* Main Action Button */
+  .primary-btn {
+    width: 100%;
+    padding: 17px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: #ffffff;
+    background: linear-gradient(135deg, var(--verka-red), var(--verka-red-dark));
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-shadow: 0 6px 18px rgba(200, 16, 46, 0.3);
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  .primary-btn:active { transform: scale(0.98); }
+  .primary-btn:disabled {
+    background: #bbb;
+    box-shadow: none;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+  .primary-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+  /* Live Radar / Acquisition Progress */
+  .radar-box {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 8px;
+    gap: 12px;
+    text-align: center;
+  }
+  .radar-box.active { display: flex; }
+
+  .radar-animation {
+    position: relative;
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .radar-pulse {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: rgba(200, 16, 46, 0.15);
+    animation: radarRipple 1.6s ease-out infinite;
+  }
+  .radar-pulse:nth-child(2) { animation-delay: 0.8s; }
+  .radar-center {
+    position: relative;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--verka-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    z-index: 2;
+  }
+  .radar-center svg { width: 14px; height: 14px; fill: currentColor; }
+  @keyframes radarRipple {
+    0% { transform: scale(0.4); opacity: 0.9; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+
+  .meter-container {
+    width: 100%;
+    max-width: 320px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .meter-bar-bg {
+    height: 8px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .meter-bar-fill {
+    height: 100%;
+    width: 20%;
+    background: var(--warn-amber);
+    border-radius: 99px;
+    transition: width 0.3s ease, background-color 0.3s ease;
+  }
+  .meter-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-secondary);
+  }
+
+  .live-acc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .live-acc-badge.poor { background: var(--err-light); color: var(--err-red); }
+  .live-acc-badge.fair { background: var(--warn-light); color: var(--warn-amber); }
+  .live-acc-badge.good { background: var(--ok-light); color: var(--ok-green); }
+
+  .live-status-sub {
+    font-size: 12.5px;
+    color: var(--ink-secondary);
+  }
+
+  .radar-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 4px;
+  }
+  .sec-btn {
+    flex: 1;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--ink);
+    transition: background 0.15s;
+  }
+  .sec-btn:active { background: var(--border); }
+  .sec-btn.lock-now {
+    border-color: var(--ok-green);
+    color: var(--ok-green);
+    background: var(--ok-light);
+  }
+
+  /* Result Box */
+  .result-box {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .result-box.show { display: flex; }
+
+  .accuracy-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--ok-light);
+    border: 1px solid rgba(13, 138, 67, 0.2);
+    color: var(--ok-green);
+  }
+  .accuracy-banner.warn {
+    background: var(--warn-light);
+    border-color: rgba(184, 104, 0, 0.2);
+    color: var(--warn-amber);
+  }
+  .acc-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .acc-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: currentColor;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .acc-icon svg { width: 18px; height: 18px; fill: #ffffff; }
+  .acc-title {
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .acc-desc {
+    font-size: 11.5px;
+    opacity: 0.85;
+    margin-top: 1px;
+  }
+  .acc-val-pill {
+    font-size: 15px;
+    font-weight: 800;
+    padding: 4px 10px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 20px;
+    border: 1px solid rgba(0,0,0,0.06);
+  }
+
+  /* Data Rows */
+  .data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .data-cell {
+    background: var(--page-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+  .data-cell.full { grid-column: span 2; }
+  .data-cell b {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    margin-bottom: 2px;
+  }
+  .data-cell span {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink);
+    font-feature-settings: "tnum";
+    word-break: break-all;
+  }
+
+  /* Address / Reverse Geocode */
+  .address-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    background: var(--page-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+  .address-box svg {
+    width: 18px;
+    height: 18px;
+    fill: var(--verka-red);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .address-text {
+    flex: 1;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .address-text.loading {
+    color: var(--ink-secondary);
+    font-style: italic;
+  }
+
+  /* Embedded Map Container */
+  .map-wrapper {
+    position: relative;
+    width: 100%;
+    height: 200px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  #map { width: 100%; height: 100%; }
+  .map-layer-toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 500;
+    display: flex;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 6px;
+    padding: 2px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.22);
+    border: 1px solid rgba(0,0,0,0.1);
+  }
+  .layer-btn {
+    border: none;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    color: #444;
+  }
+  .layer-btn.active {
+    background: var(--verka-red);
+    color: #fff;
+  }
+
+  /* Submission Buttons */
+  .action-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .btn-open-form {
+    width: 100%;
+    padding: 15px;
+    font-size: 15px;
+    font-weight: 800;
+    color: white;
+    background: linear-gradient(135deg, var(--verka-blue), #0d548a);
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(11, 59, 96, 0.3);
+    transition: transform 0.1s;
+  }
+  .btn-open-form:active { transform: scale(0.98); }
+
+  .btn-submit-direct {
+    width: 100%;
+    padding: 13px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ok-green);
+    background: var(--ok-light);
+    border: 1.5px solid var(--ok-green);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-submit-direct:active { background: rgba(13, 138, 67, 0.15); }
+  .btn-submit-direct:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .sub-links {
+    display: flex;
+    justify-content: space-around;
+    padding-top: 4px;
+  }
+  .link-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--verka-blue);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+  }
+  .link-pill:hover { background: var(--border); }
+
+  /* Message Banners */
+  .toast {
+    display: none;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    line-height: 1.4;
+    animation: fadeIn 0.2s ease;
+  }
+  .toast.show { display: block; }
+  .toast.success { background: var(--ok-light); color: var(--ok-green); border: 1px solid rgba(13,138,67,0.2); }
+  .toast.warn { background: var(--warn-light); color: var(--warn-amber); border: 1px solid rgba(184,104,0,0.2); }
+  .toast.error { background: var(--err-light); color: var(--err-red); border: 1px solid rgba(211,47,47,0.2); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* History Log Card */
+  .history-card {
+    padding: 14px;
+  }
+  .history-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .history-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 180px;
+    overflow-y: auto;
+  }
+  .history-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: var(--page-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+  }
+  .history-info b { display: block; font-size: 12.5px; color: var(--ink); }
+  .history-info span { font-size: 11px; color: var(--ink-secondary); }
+  .history-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  .history-badge.synced { background: var(--ok-light); color: var(--ok-green); }
+  .history-badge.offline { background: var(--warn-light); color: var(--warn-amber); }
+
+  /* Settings Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-content {
+    background: var(--card-bg);
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    border-radius: var(--radius-lg);
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--shadow-md);
+  }
+  .modal-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 800;
+    margin: 0;
+  }
+  .modal-title button {
+    background: none; border: none; font-size: 20px; cursor: pointer; color: var(--ink-secondary);
+  }
+
+  footer {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+    padding: 8px 0;
+  }
+  .badge-test {
+    background: var(--warn-amber);
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  /* Photo Verification Card */
+  .photo-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+  .photo-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--ink-secondary);
+    letter-spacing: 0.5px;
+  }
+  .photo-pill {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 99px;
+    text-transform: uppercase;
+  }
+  .photo-pill.pending { background: var(--warn-light); color: var(--warn-amber); }
+  .photo-pill.verified { background: var(--ok-light); color: var(--ok-green); }
+
+  .photo-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 14px 10px;
+    gap: 8px;
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-md);
+    background: var(--page-bg);
+  }
+  .photo-empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--verka-red-light);
+    color: var(--verka-red);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .photo-empty-icon svg { width: 22px; height: 22px; fill: currentColor; }
+  .photo-empty-state p {
+    font-size: 12px;
+    color: var(--ink-secondary);
+    margin: 0;
+    max-width: 290px;
+    line-height: 1.4;
+  }
+
+  .btn-capture-photo {
+    width: 100%;
+    padding: 13px;
+    font-size: 14px;
+    font-weight: 800;
+    color: white;
+    background: var(--verka-red);
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(200, 16, 46, 0.25);
+    transition: transform 0.1s;
+  }
+  .btn-capture-photo:active { transform: scale(0.98); }
+  .btn-capture-photo svg { width: 18px; height: 18px; fill: currentColor; }
+
+  .photo-confirmed-state {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--page-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 10px 12px;
+  }
+  .photo-thumb-wrap {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #000;
+    cursor: pointer;
+    border: 1.5px solid var(--border);
+  }
+  .photo-thumb-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .photo-thumb-badge {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    font-size: 8px;
+    font-weight: 800;
+    background: rgba(13, 138, 67, 0.95);
+    color: white;
+    text-align: center;
+    padding: 2px 0;
+  }
+  .photo-info-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .photo-info-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .photo-info-meta {
+    font-size: 11.5px;
+    color: var(--ink-secondary);
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .photo-actions-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .btn-photo-link {
+    background: none;
+    border: 1px solid var(--border);
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--ink-secondary);
+  }
+  .btn-photo-link:hover { background: var(--border); color: var(--ink); }
+
+  /* Live Camera Viewfinder Modal */
+  .camera-modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: #000;
+    z-index: 2500;
+    flex-direction: column;
+  }
+  .camera-modal.active { display: flex; }
+
+  .camera-top-bar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px;
+    padding-top: max(14px, env(safe-area-inset-top));
+    background: linear-gradient(180deg, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0) 100%);
+  }
+  .cam-hud-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 6px 12px;
+    border-radius: 99px;
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .cam-hud-badge .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #4caf50;
+    animation: pulseDot 1.5s infinite;
+  }
+  @keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+  .cam-circle-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .cam-circle-btn svg { width: 20px; height: 20px; fill: white; }
+
+  .camera-viewport {
+    flex: 1;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+  }
+  #cameraVideo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .camera-bottom-bar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    padding: 24px 20px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0) 100%);
+  }
+
+  .shutter-btn {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: transparent;
+    border: 4px solid #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.1s;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+  }
+  .shutter-btn:active { transform: scale(0.92); }
+  .shutter-btn-inner {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--verka-red);
+  }
+
+  /* Photo Preview Modal */
+  .photo-preview-modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.96);
+    z-index: 2600;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .photo-preview-modal.active { display: flex; }
+
+  .preview-image-container {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+  }
+  #previewImg {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: var(--radius-md);
+  }
+
+  .preview-audit-card {
+    background: rgba(28, 34, 40, 0.95);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .preview-audit-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .preview-acc-pill {
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .preview-acc-pill.ok { background: rgba(13, 138, 67, 0.35); color: #4caf50; border: 1px solid #4caf50; }
+  .preview-acc-pill.warn { background: rgba(184, 104, 0, 0.35); color: #ffb74d; border: 1px solid #ffb74d; }
+
+  .preview-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .btn-preview-confirm {
+    flex: 1;
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 800;
+    background: var(--ok-green);
+    color: white;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+  .btn-preview-retake {
+    flex: 1;
+    padding: 14px;
+    font-size: 14px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+  }
+
+  /* Full Photo Viewer Modal */
+  .photo-view-modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 2700;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .photo-view-modal.active { display: flex; }
+</style>
+</head>
+<body>
+
+<div class="app-wrap">
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">
+        <svg viewBox="0 0 24 24"><path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 8 13 8 13s8-7.75 8-13c0-4.42-3.58-8-8-8zm0 11c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>Verka GPS Pro<span id="testBadge" class="badge-test" style="display:none;">TEST MODE</span></h1>
+        <p>High-Precision Field Audit Geotagging</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btnSettings" title="Configure Form Settings">
+        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Staff Info Card -->
+  <div class="card staff-card">
+    <div class="staff-header">
+      <span>Field Staff Details</span>
+      <span style="font-size:10px; color:var(--ok-green)">Auto-Saved</span>
+    </div>
+    <div class="staff-grid">
+      <div class="input-field">
+        <label>Staff ID / Name</label>
+        <input type="text" id="staffId" placeholder="e.g. EMP-104 / Gurpreet" autocomplete="name">
+      </div>
+      <div class="input-field">
+        <label>Society / Center Code</label>
+        <input type="text" id="centerCode" placeholder="e.g. Milk Booth #42">
+      </div>
+    </div>
+  </div>
+
+  <!-- GPS-Verified Photo Card -->
+  <div class="card photo-card" id="photoCard">
+    <div class="photo-card-header">
+      <span>Field Site Photo Verification</span>
+      <span id="photoStatusPill" class="photo-pill pending">Required</span>
+    </div>
+
+    <!-- Empty State: Ready to capture -->
+    <div id="photoEmptyState" class="photo-empty-state">
+      <div class="photo-empty-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 12c1.65 0 3-1.35 3-3s-1.35-3-3-3-3 1.35-3 3 1.35 3 3 3zm0-4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm6.5-4H17l-1.83-2H8.83L7 4H5.5C4.12 4 3 5.12 3 6.5v11C3 18.88 4.12 20 5.5 20h13c1.38 0 2.5-1.12 2.5-2.5v-11C21 5.12 19.88 4 18.5 4zm1 13.5c0 .55-.45 1-1 1h-13c-.55 0-1-.45-1-1v-11c0-.55.45-1 1-1H7.83l1.83-2h4.68l1.83 2h2.33c.55 0 1 .45 1 1v11z"/></svg>
+      </div>
+      <p>Snap a live photo at the field site to automatically bind your verified GPS location & timestamp.</p>
+      <button type="button" class="btn-capture-photo" id="btnOpenCam">
+        <svg viewBox="0 0 24 24"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+        <span>CAPTURE PHOTO</span>
+      </button>
+    </div>
+
+    <!-- Confirmed State: Photo attached & GPS verified -->
+    <div id="photoConfirmedState" class="photo-confirmed-state" style="display:none;">
+      <div class="photo-thumb-wrap" id="photoThumbWrap" title="Click to view full photo">
+        <img id="photoThumbImg" src="" alt="Captured Field Photo">
+        <div class="photo-thumb-badge" id="photoThumbBadge">GPS VERIFIED</div>
+      </div>
+      <div class="photo-info-col">
+        <div class="photo-info-title">Photo Captured & Verified</div>
+        <div class="photo-info-meta" id="photoMetaSummary">±4.2m &bull; Just now</div>
+        <div class="photo-actions-row">
+          <button type="button" class="btn-photo-link" id="btnViewAttachedPhoto">View Photo</button>
+          <button type="button" class="btn-photo-link" id="btnRetakeFromCard">Retake</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Card: GPS Acquisition -->
+  <div class="card" id="captureCard">
+    <!-- Idle State Button -->
+    <button class="primary-btn" id="startBtn">
+      <svg viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+      <span>CAPTURE HIGH-PRECISION LOCATION</span>
+    </button>
+
+    <!-- Radar Warm-up View (Active when acquiring GPS) -->
+    <div class="radar-box" id="radarBox">
+      <div class="radar-animation">
+        <div class="radar-pulse"></div>
+        <div class="radar-pulse"></div>
+        <div class="radar-center">
+          <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+        </div>
+      </div>
+
+      <div class="live-acc-badge poor" id="liveAccBadge">
+        <span>Searching for Satellites…</span>
+      </div>
+
+      <div class="meter-container">
+        <div class="meter-bar-bg">
+          <div class="meter-bar-fill" id="meterBarFill"></div>
+        </div>
+        <div class="meter-labels">
+          <span id="meterFixCount">Samples: 0</span>
+          <span id="meterTargetLabel">Target: &lt; 10m</span>
+        </div>
+      </div>
+
+      <div class="live-status-sub" id="liveStatusSub">
+        Please hold phone steady with clear view of sky…
+      </div>
+
+      <div class="radar-actions">
+        <button class="sec-btn lock-now" id="btnForceLock" title="Accept current accuracy fix now">
+          Lock Now (<span id="btnForceVal">–</span>)
+        </button>
+        <button class="sec-btn" id="btnCancelGps">Cancel</button>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toastMsg" style="margin-top:12px;"></div>
+
+    <!-- Result View (Active after GPS locked) -->
+    <div class="result-box" id="resultBox">
+      <!-- Accuracy Quality Header -->
+      <div class="accuracy-banner" id="accBanner">
+        <div class="acc-left">
+          <div class="acc-icon" id="accIcon">
+            <svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+          </div>
+          <div>
+            <div class="acc-title" id="accTitle">High-Precision Satellite Fix</div>
+            <div class="acc-desc" id="accDesc">Verified for field submission</div>
+          </div>
+        </div>
+        <div class="acc-val-pill" id="accPill">±4.2 m</div>
+      </div>
+
+      <!-- Coordinates Display -->
+      <div class="data-grid">
+        <div class="data-cell">
+          <b>Latitude</b>
+          <span id="latDisplay">30.820585</span>
+        </div>
+        <div class="data-cell">
+          <b>Longitude</b>
+          <span id="lonDisplay">75.171372</span>
+        </div>
+        <div class="data-cell">
+          <b>Altitude / Speed</b>
+          <span id="altSpeedDisplay">245m · 0 km/h</span>
+        </div>
+        <div class="data-cell">
+          <b>Capture Time</b>
+          <span id="timeDisplay">12:30:45 PM</span>
+        </div>
+        <div class="data-cell full">
+          <b>Samples Averaged</b>
+          <span id="samplesDisplay">5 satellite readings (Weighted Centroid)</span>
+        </div>
+      </div>
+
+      <!-- Reverse Geocoded Address -->
+      <div class="address-box">
+        <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        <div class="address-text" id="addressText">Detecting village / address…</div>
+      </div>
+
+      <!-- Interactive Leaflet Map -->
+      <div class="map-wrapper">
+        <div id="map"></div>
+        <div class="map-layer-toggle">
+          <button type="button" class="layer-btn active" id="btnLayerStreet">Street</button>
+          <button type="button" class="layer-btn" id="btnLayerSat">Satellite</button>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="action-buttons">
+        <button class="btn-open-form" id="btnOpenForm">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+          <span>RETURN TO GOOGLE FORM (LOCATION PRE-FILLED)</span>
+        </button>
+
+        <button class="btn-submit-direct" id="btnDirectSubmit">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          <span>SUBMIT DIRECTLY IN BACKGROUND</span>
+        </button>
+      </div>
+
+      <div class="sub-links">
+        <button class="link-pill" id="btnCopyCoords">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <span>Copy Coords</span>
+        </button>
+        <a class="link-pill" id="gmapsLink" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M12 2C7.58 2 4 5.58 4 10c0 5.25 8 13 8 13s8-7.75 8-13c0-4.42-3.58-8-8-8zm0 11c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3z"/></svg>
+          <span>Google Maps</span>
+        </a>
+        <button class="link-pill" id="btnRetake">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          <span>Retake GPS</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Submissions History -->
+  <div class="card history-card" id="historyCard">
+    <div class="history-header">
+      <span>Today's Field Logs (<span id="historyCount">0</span>)</span>
+      <button class="link-pill" id="btnClearHistory" style="font-size:11px; padding:0;">Clear</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div style="font-size:12px; color:var(--ink-secondary); text-align:center; padding:10px;">No captures yet today.</div>
+    </div>
+  </div>
+
+  <footer>
+    Verka Field Geotagger Pro &bull; Privacy Preserved (Local Only)
+  </footer>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-content">
+    <div class="modal-title">
+      <span>Google Form & GPS Settings</span>
+      <button id="btnCloseSettings">&times;</button>
+    </div>
+
+    <div class="input-field">
+      <label>Google Form Viewform URL</label>
+      <input type="text" id="cfgFormUrl">
+    </div>
+
+    <div class="input-field">
+      <label>Latitude Entry ID (e.g. entry.1254984385)</label>
+      <input type="text" id="cfgLatId">
+    </div>
+
+    <div class="input-field">
+      <label>Longitude Entry ID (e.g. entry.1111338777)</label>
+      <input type="text" id="cfgLonId">
+    </div>
+
+    <div class="input-field">
+      <label>Google Maps Link Entry ID (e.g. entry.1431659858)</label>
+      <input type="text" id="cfgMapsId">
+    </div>
+
+    <div class="input-field">
+      <label>Accuracy (Meters) Entry ID (Optional)</label>
+      <input type="text" id="cfgAccId" placeholder="entry.XXXXXX (leave blank if none)">
+    </div>
+
+    <div class="input-field">
+      <label>Timestamp Entry ID (Optional)</label>
+      <input type="text" id="cfgTimeId" placeholder="entry.XXXXXX (leave blank if none)">
+    </div>
+
+    <div class="input-field">
+      <label>Staff ID / Name Entry ID (Optional)</label>
+      <input type="text" id="cfgStaffId" placeholder="entry.XXXXXX (leave blank if none)">
+    </div>
+
+    <div class="input-field">
+      <label>Society / Center Code Entry ID (Optional)</label>
+      <input type="text" id="cfgCenterId" placeholder="entry.XXXXXX (leave blank if none)">
+    </div>
+
+    <div class="input-field">
+      <label>Photo URL / Proof Entry ID (Optional)</label>
+      <input type="text" id="cfgPhotoId" placeholder="entry.XXXXXX (leave blank if none)">
+    </div>
+
+    <div class="input-field">
+      <label>Google Drive Webhook URL (Optional)</label>
+      <input type="text" id="cfgDriveUrl" placeholder="https://script.google.com/macros/s/.../exec">
+      <span style="font-size:10.5px; color:var(--ink-secondary); margin-top:2px;">Uploads stamped photos directly to a "Verka Field Photos" Google Drive folder</span>
+    </div>
+
+    <div class="input-field">
+      <label>Target Accuracy (Meters to Auto-Lock)</label>
+      <input type="number" id="cfgTargetAcc" min="3" max="50" value="10">
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; padding:6px 0; border-top:1px solid var(--border);">
+      <div>
+        <label style="font-size:13px; font-weight:700; display:block;">Auto-Submit on GPS Lock</label>
+        <span style="font-size:11px; color:var(--ink-secondary);">Saves immediately to Google Form without extra clicks</span>
+      </div>
+      <input type="checkbox" id="cfgAutoSubmit" style="width:20px; height:20px;">
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; padding:6px 0; border-top:1px solid var(--border);">
+      <div>
+        <label style="font-size:13px; font-weight:700; display:block;">Auto-Return to Google Form</label>
+        <span style="font-size:11px; color:var(--ink-secondary);">Redirects back to Google Form 2s after photo confirmation</span>
+      </div>
+      <input type="checkbox" id="cfgAutoReturn" style="width:20px; height:20px;">
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; padding:6px 0; border-top:1px solid var(--border);">
+      <div>
+        <label style="font-size:13px; font-weight:700; display:block;">Save Stamped Photo to Phone Storage</label>
+        <span style="font-size:11px; color:var(--ink-secondary);">Saves a copy directly to the device downloads/gallery</span>
+      </div>
+      <input type="checkbox" id="cfgSaveDevice" style="width:20px; height:20px;">
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; padding:6px 0; border-top:1px solid var(--border);">
+      <label style="font-size:13px; font-weight:600;">Enable Simulation / Test Mode</label>
+      <input type="checkbox" id="cfgTestMode" style="width:20px; height:20px;">
+    </div>
+
+    <button class="primary-btn" id="btnSaveSettings" style="margin-top:10px;">SAVE SETTINGS</button>
+  </div>
+</div>
+
+<!-- Hidden IFrame for 100% Reliable Background Google Form Submissions -->
+<iframe name="gform_hidden_iframe" id="gform_hidden_iframe" style="display:none;width:0;height:0;border:none;"></iframe>
+
+<!-- Live Camera Viewfinder Modal (MediaDevices getUserMedia) -->
+<div class="camera-modal" id="cameraModal">
+  <div class="camera-top-bar">
+    <div class="cam-hud-badge" id="camGpsBadge">
+      <span class="dot"></span>
+      <span id="camGpsText">GPS: Acquiring…</span>
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button type="button" class="cam-circle-btn" id="btnFlipCam" title="Switch Camera">
+        <svg viewBox="0 0 24 24"><path d="M20 4h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 11.5V13H9v2.5L5.5 12 9 8.5V11h6V8.5l3.5 3.5-3.5 3.5z"/></svg>
+      </button>
+      <button type="button" class="cam-circle-btn" id="btnCloseCam" title="Cancel">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="camera-viewport">
+    <video id="cameraVideo" autoplay playsinline muted></video>
+    <canvas id="cameraSimCanvas" style="display:none; width:100%; height:100%;"></canvas>
+  </div>
+
+  <div class="camera-bottom-bar">
+    <div style="width:40px;"></div>
+    <button type="button" class="shutter-btn" id="btnShutter" title="Take Photo">
+      <div class="shutter-btn-inner"></div>
+    </button>
+    <div style="width:40px;"></div>
+  </div>
+</div>
+
+<!-- Photo Preview & Confirmation Modal -->
+<div class="photo-preview-modal" id="photoPreviewModal">
+  <div style="display:flex; justify-content:space-between; align-items:center; color:white; padding:4px 0;">
+    <span style="font-weight:800; font-size:14px;">Photo Verification & Audit</span>
+    <span id="previewAccBadge" class="preview-acc-pill ok">±4.2m GPS</span>
+  </div>
+
+  <div class="preview-image-container">
+    <img id="previewImg" src="" alt="Photo Preview">
+  </div>
+
+  <div class="preview-audit-card">
+    <div class="preview-audit-header">
+      <span id="previewLocality">Village, Tehsil, Punjab</span>
+      <span id="previewTime">12:30 PM</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; font-size:11px; opacity:0.85;">
+      <span id="previewCoords">Lat: 30.820585 &bull; Lon: 75.171372</span>
+      <span id="previewStaff">Staff: Gurpreet</span>
+    </div>
+    <div id="previewGpsWarning" style="display:none; color:#ffb74d; font-size:11px; margin-top:2px; font-weight:700;">
+      ⚠️ Warning: Accuracy is coarse (&gt;50m). Step outdoors if possible.
+    </div>
+  </div>
+
+  <div class="preview-actions">
+    <button type="button" class="btn-preview-retake" id="btnPreviewRetake">Retake</button>
+    <button type="button" class="btn-preview-confirm" id="btnPreviewConfirm">Confirm & Attach Photo</button>
+  </div>
+</div>
+
+<!-- Stored Photo Inspection Modal -->
+<div class="photo-view-modal" id="photoViewModal">
+  <div style="display:flex; justify-content:space-between; align-items:center; color:white; padding:4px 0;">
+    <span style="font-weight:800; font-size:14px;" id="viewModalTitle">Field Audit Record</span>
+    <button type="button" class="cam-circle-btn" id="btnCloseViewModal" style="width:34px; height:34px; border:none;">&times;</button>
+  </div>
+
+  <div class="preview-image-container">
+    <img id="fullViewImg" src="" alt="Stored Audit Photo">
+  </div>
+
+  <div class="preview-audit-card" id="fullViewCard">
+    <div class="preview-audit-header">
+      <span id="fullViewAddress">Location</span>
+      <span id="fullViewAcc" class="preview-acc-pill ok">±5m</span>
+    </div>
+    <div style="font-size:11px; opacity:0.85;" id="fullViewMeta">Lat: 0, Lon: 0 &bull; Timestamp</div>
+  </div>
+
+  <div class="preview-actions" style="margin-top:10px;">
+    <button type="button" class="btn-preview-confirm" id="btnDownloadPhoto">Save / Download Image</button>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   VERKA PRO GPS ENGINE & GOOGLE FORM INTEGRATION
+   ========================================================================== */
+
+// Default configuration with existing user entry IDs
+const DEFAULT_CONFIG = {
+  GOOGLE_FORM_BASE_URL: "https://docs.google.com/forms/d/e/1FAIpQLSdv2FijSI1VQ20bRFpcAUKSCy2qRx-U_o6-HuGt6F3lkFJu-A/viewform",
+  LATITUDE_ENTRY_ID:  "entry.1254984385",
+  LONGITUDE_ENTRY_ID: "entry.1111338777",
+  MAPS_ENTRY_ID:      "entry.1431659858",
+  ACCURACY_ENTRY_ID:  "",
+  TIMESTAMP_ENTRY_ID: "",
+  STAFF_ENTRY_ID:     "",      // Optional: entry.XXXX for Staff ID/Name
+  CENTER_ENTRY_ID:    "",      // Optional: entry.XXXX for Center/Society Code
+  PHOTO_ENTRY_ID:     "",      // Optional: entry.XXXX for Photo URL / ID
+  DRIVE_WEBHOOK_URL:  "",      // Optional: Google Apps Script Web App URL to save photos directly into Google Drive
+  AUTO_SAVE_TO_DEVICE: true,   // Save a copy of stamped photo to phone gallery/downloads
+  AUTO_SUBMIT:        false,   // If true, automatically submits as soon as GPS achieves target lock
+  AUTO_RETURN_TO_FORM: true,   // Automatically redirect back to Google Form with prefilled location
+  TARGET_ACCURACY_M: 10,       // Satellite target lock threshold (meters)
+  MAX_SAMPLES: 6,              // Number of high-accuracy readings to gather for weighted centroid
+  MAX_WAIT_TIME_MS: 20000,     // Max duration before offering best fix
+  TEST_MODE: false
+};
+
+// Load saved config or fallback to defaults
+let CONFIG = Object.assign({}, DEFAULT_CONFIG);
+try {
+  const saved = localStorage.getItem('verka_gps_config');
+  if (saved) CONFIG = Object.assign(CONFIG, JSON.parse(saved));
+} catch(e) {}
+
+// Check URL param ?test=1
+if (new URLSearchParams(location.search).get('test') === '1') {
+  CONFIG.TEST_MODE = true;
+}
+
+// State
+let watchId = null;
+let acquisitionTimer = null;
+let samples = [];
+let latestFix = null;
+let lockedResult = null;
+let leafletMap = null;
+let mapMarker = null;
+let mapCircle = null;
+
+// UI Elements
+const startBtn = document.getElementById('startBtn');
+const radarBox = document.getElementById('radarBox');
+const resultBox = document.getElementById('resultBox');
+const toastMsg = document.getElementById('toastMsg');
+const liveAccBadge = document.getElementById('liveAccBadge');
+const meterBarFill = document.getElementById('meterBarFill');
+const meterFixCount = document.getElementById('meterFixCount');
+const liveStatusSub = document.getElementById('liveStatusSub');
+const btnForceLock = document.getElementById('btnForceLock');
+const btnForceVal = document.getElementById('btnForceVal');
+const btnCancelGps = document.getElementById('btnCancelGps');
+const testBadge = document.getElementById('testBadge');
+
+// Result displays
+const accBanner = document.getElementById('accBanner');
+const accIcon = document.getElementById('accIcon');
+const accTitle = document.getElementById('accTitle');
+const accDesc = document.getElementById('accDesc');
+const accPill = document.getElementById('accPill');
+const latDisplay = document.getElementById('latDisplay');
+const lonDisplay = document.getElementById('lonDisplay');
+const altSpeedDisplay = document.getElementById('altSpeedDisplay');
+const timeDisplay = document.getElementById('timeDisplay');
+const samplesDisplay = document.getElementById('samplesDisplay');
+const addressText = document.getElementById('addressText');
+const btnDirectSubmit = document.getElementById('btnDirectSubmit');
+const btnOpenForm = document.getElementById('btnOpenForm');
+const btnCopyCoords = document.getElementById('btnCopyCoords');
+const gmapsLink = document.getElementById('gmapsLink');
+const btnRetake = document.getElementById('btnRetake');
+
+// Staff inputs
+const staffIdInput = document.getElementById('staffId');
+const centerCodeInput = document.getElementById('centerCode');
+
+// Camera & Photo UI Elements
+const btnOpenCam = document.getElementById('btnOpenCam');
+const btnRetakeFromCard = document.getElementById('btnRetakeFromCard');
+const btnViewAttachedPhoto = document.getElementById('btnViewAttachedPhoto');
+const photoEmptyState = document.getElementById('photoEmptyState');
+const photoConfirmedState = document.getElementById('photoConfirmedState');
+const photoThumbImg = document.getElementById('photoThumbImg');
+const photoStatusPill = document.getElementById('photoStatusPill');
+const photoMetaSummary = document.getElementById('photoMetaSummary');
+const photoThumbWrap = document.getElementById('photoThumbWrap');
+
+const cameraModal = document.getElementById('cameraModal');
+const cameraVideo = document.getElementById('cameraVideo');
+const cameraSimCanvas = document.getElementById('cameraSimCanvas');
+const btnFlipCam = document.getElementById('btnFlipCam');
+const btnCloseCam = document.getElementById('btnCloseCam');
+const btnShutter = document.getElementById('btnShutter');
+const camGpsText = document.getElementById('camGpsText');
+
+const photoPreviewModal = document.getElementById('photoPreviewModal');
+const previewImg = document.getElementById('previewImg');
+const previewAccBadge = document.getElementById('previewAccBadge');
+const previewLocality = document.getElementById('previewLocality');
+const previewTime = document.getElementById('previewTime');
+const previewCoords = document.getElementById('previewCoords');
+const previewStaff = document.getElementById('previewStaff');
+const previewGpsWarning = document.getElementById('previewGpsWarning');
+const btnPreviewRetake = document.getElementById('btnPreviewRetake');
+const btnPreviewConfirm = document.getElementById('btnPreviewConfirm');
+
+const photoViewModal = document.getElementById('photoViewModal');
+const fullViewImg = document.getElementById('fullViewImg');
+const fullViewAddress = document.getElementById('fullViewAddress');
+const fullViewAcc = document.getElementById('fullViewAcc');
+const fullViewMeta = document.getElementById('fullViewMeta');
+const btnCloseViewModal = document.getElementById('btnCloseViewModal');
+const btnDownloadPhoto = document.getElementById('btnDownloadPhoto');
+
+// State for Live Camera & Audits
+let activeCameraStream = null;
+let currentCameraFacing = 'environment'; // default to rear camera
+let stagedAuditData = null; // Staged photo & GPS awaiting confirmation
+let confirmedPhotoAudit = null; // Confirmed and attached to the form
+let simCamAnimationTimer = null;
+
+/* ==========================================================================
+   INDEXEDDB STORAGE FOR HIGH-RES PHOTOS & AUDIT RECORDS
+   ========================================================================== */
+const IDB_NAME = 'VerkaFieldAuditDB';
+const IDB_VERSION = 1;
+const IDB_STORE = 'audit_photos';
+
+function openAuditDB() {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) return resolve(null);
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function savePhotoRecordToIDB(id, photoDataUrl, metadata) {
+  const db = await openAuditDB();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      store.put({ id, photo: photoDataUrl, metadata, createdAt: Date.now() });
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch(e) { resolve(false); }
+  });
+}
+
+async function getPhotoRecordFromIDB(id) {
+  const db = await openAuditDB();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.get(id);
+      req.onsuccess = () => resolve(req.result ? req.result.photo : null);
+      req.onerror = () => resolve(null);
+    } catch(e) { resolve(null); }
+  });
+}
+
+/* ==========================================================================
+   MEDIA DEVICES LIVE CAMERA ENGINE
+   ========================================================================== */
+async function startLiveCamera() {
+  if (CONFIG.TEST_MODE) {
+    startSimulatedCamera();
+    return;
+  }
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast('Your browser does not support live camera access.', 'error');
+    return;
+  }
+
+  try {
+    stopLiveCamera();
+
+    const constraints = {
+      video: {
+        facingMode: { ideal: currentCameraFacing },
+        width: { ideal: 1920, min: 640 },
+        height: { ideal: 1080, min: 480 }
+      },
+      audio: false
+    };
+
+    activeCameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+    cameraVideo.style.display = 'block';
+    cameraSimCanvas.style.display = 'none';
+    cameraVideo.srcObject = activeCameraStream;
+    await cameraVideo.play();
+
+    cameraModal.classList.add('active');
+    updateCameraGpsStatus();
+  } catch(err) {
+    if (CONFIG.TEST_MODE) {
+      startSimulatedCamera();
+      return;
+    }
+    let msg = 'Camera error: ' + err.message;
+    if (err.name === 'NotAllowedError') msg = 'Camera permission denied. Please allow camera access in browser settings.';
+    else if (err.name === 'NotFoundError') msg = 'No camera found on this device.';
+    showToast(msg, 'error');
+  }
+}
+
+function stopLiveCamera() {
+  if (activeCameraStream) {
+    activeCameraStream.getTracks().forEach(t => t.stop());
+    activeCameraStream = null;
+  }
+  if (simCamAnimationTimer) {
+    clearInterval(simCamAnimationTimer);
+    simCamAnimationTimer = null;
+  }
+  cameraVideo.srcObject = null;
+  cameraModal.classList.remove('active');
+}
+
+function switchCamera() {
+  currentCameraFacing = (currentCameraFacing === 'environment') ? 'user' : 'environment';
+  startLiveCamera();
+}
+
+function startSimulatedCamera() {
+  cameraVideo.style.display = 'none';
+  cameraSimCanvas.style.display = 'block';
+  cameraModal.classList.add('active');
+  updateCameraGpsStatus();
+
+  const ctx = cameraSimCanvas.getContext('2d');
+  cameraSimCanvas.width = 640;
+  cameraSimCanvas.height = 480;
+
+  function renderSimFrame() {
+    ctx.fillStyle = '#1a2332';
+    ctx.fillRect(0, 0, 640, 480);
+
+    const grad = ctx.createLinearGradient(0, 0, 0, 480);
+    grad.addColorStop(0, '#2b394f');
+    grad.addColorStop(1, '#111722');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 640, 480);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < 640; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 480); ctx.stroke(); }
+    for (let y = 0; y < 480; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(640, y); ctx.stroke(); }
+
+    ctx.strokeStyle = '#c8102e';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(170, 110, 300, 220);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('VERKA MILK COLLECTION CENTER', 320, 185);
+    ctx.font = '13px sans-serif';
+    ctx.fillStyle = '#a0aec0';
+    ctx.fillText('LIVE CAMERA STREAM (SIMULATION)', 320, 215);
+    ctx.font = 'bold 12px monospace';
+    ctx.fillStyle = '#4caf50';
+    ctx.fillText('TIME: ' + new Date().toLocaleTimeString(), 320, 245);
+  }
+
+  renderSimFrame();
+  simCamAnimationTimer = setInterval(renderSimFrame, 1000);
+}
+
+function updateCameraGpsStatus() {
+  if (latestFix) {
+    camGpsText.textContent = `GPS: ±${Math.round(latestFix.acc)}m`;
+  } else {
+    camGpsText.textContent = 'GPS: Syncing…';
+  }
+}
+
+/* ==========================================================================
+   SYNCHRONOUS GPS CAPTURE & PHOTO AUDIT WATERMARKING
+   ========================================================================== */
+function getInstantGpsFix() {
+  return new Promise((resolve, reject) => {
+    if (CONFIG.TEST_MODE) {
+      return resolve({
+        lat: 30.820585 + (Math.random() - 0.5) * 0.0002,
+        lon: 75.171372 + (Math.random() - 0.5) * 0.0002,
+        acc: 4.8,
+        alt: 245,
+        ts: Date.now()
+      });
+    }
+
+    if (!navigator.geolocation) {
+      return reject(new Error('Geolocation is not supported on this device.'));
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        resolve({
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+          acc: pos.coords.accuracy,
+          alt: pos.coords.altitude || null,
+          ts: pos.timestamp || Date.now()
+        });
+      },
+      (err) => {
+        // Fallback: if single-shot times out but we have a fresh fix from watchPosition, use it
+        if (latestFix && (Date.now() - latestFix.ts < 45000)) {
+          resolve(latestFix);
+        } else {
+          reject(err);
+        }
+      },
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+    );
+  });
+}
+
+async function captureShutterPhoto() {
+  const isSim = (CONFIG.TEST_MODE && cameraSimCanvas.style.display !== 'none');
+  const source = isSim ? cameraSimCanvas : cameraVideo;
+
+  if (!isSim && (!cameraVideo.videoWidth || cameraVideo.videoWidth === 0)) {
+    showToast('Camera video stream not ready yet. Please wait.', 'warn');
+    return;
+  }
+
+  const cWidth = isSim ? cameraSimCanvas.width : (cameraVideo.videoWidth || 1280);
+  const cHeight = isSim ? cameraSimCanvas.height : (cameraVideo.videoHeight || 720);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = cWidth;
+  canvas.height = cHeight;
+  const ctx = canvas.getContext('2d');
+
+  if (currentCameraFacing === 'user' && !isSim) {
+    ctx.translate(cWidth, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(source, 0, 0, cWidth, cHeight);
+  if (currentCameraFacing === 'user' && !isSim) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  }
+
+  // Stop camera stream to free phone hardware
+  stopLiveCamera();
+
+  showToast('Acquiring verified GPS coordinates for photo…', 'info');
+
+  try {
+    const gpsFix = await getInstantGpsFix();
+
+    if (!gpsFix || typeof gpsFix.lat !== 'number' || typeof gpsFix.lon !== 'number') {
+      alert('Location could not be captured. A verified GPS location is required to confirm this photo.\n\nPlease ensure device location is enabled and try again.');
+      startLiveCamera();
+      return;
+    }
+
+    // Reverse geocode locality
+    let addressName = 'Locating area…';
+    try {
+      const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${gpsFix.lat}&lon=${gpsFix.lon}&zoom=18&addressdetails=1`;
+      const res = await fetch(geoUrl, { headers: { 'Accept': 'application/json' } });
+      const gData = await res.json();
+      if (gData && gData.address) {
+        const a = gData.address;
+        const parts = [
+          a.village || a.town || a.suburb || a.road || '',
+          a.tehsil || a.county || '',
+          a.state_district || a.district || '',
+          a.state || '',
+          a.postcode || ''
+        ].filter(p => p.trim() !== '');
+        addressName = parts.length > 0 ? parts.join(', ') : (gData.display_name || 'Area identified');
+      }
+    } catch(e) {
+      addressName = `Lat: ${gpsFix.lat.toFixed(5)}, Lon: ${gpsFix.lon.toFixed(5)}`;
+    }
+
+    // Draw Audit Watermark on canvas
+    const staffId = staffIdInput.value.trim() || 'Field Staff';
+    const centerCode = centerCodeInput.value.trim() || 'Center';
+    const timeStr = new Date(gpsFix.ts).toLocaleString();
+
+    const bannerHeight = Math.max(76, Math.round(cHeight * 0.17));
+    ctx.fillStyle = 'rgba(12, 17, 24, 0.82)';
+    ctx.fillRect(0, cHeight - bannerHeight, cWidth, bannerHeight);
+
+    ctx.fillStyle = '#c8102e';
+    ctx.fillRect(0, cHeight - bannerHeight, cWidth, 4);
+
+    const fontSizeTitle = Math.max(14, Math.round(bannerHeight * 0.22));
+    const fontSizeBody = Math.max(11, Math.round(bannerHeight * 0.16));
+
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${fontSizeTitle}px sans-serif`;
+    ctx.fillText(`VERKA FIELD AUDIT • ${staffId} • ${centerCode}`, 16, cHeight - bannerHeight + (fontSizeTitle * 1.5));
+
+    ctx.font = `${fontSizeBody}px sans-serif`;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(`GPS: ${gpsFix.lat.toFixed(6)}, ${gpsFix.lon.toFixed(6)} (±${Math.round(gpsFix.acc)}m) • ${timeStr}`, 16, cHeight - bannerHeight + (fontSizeTitle * 1.5) + (fontSizeBody * 1.55));
+
+    ctx.fillStyle = '#4caf50';
+    ctx.fillText(`LOC: ${addressName}`, 16, cHeight - bannerHeight + (fontSizeTitle * 1.5) + (fontSizeBody * 3.1));
+
+    const finalPhotoData = canvas.toDataURL('image/jpeg', 0.92);
+
+    stagedAuditData = {
+      id: Date.now(),
+      photo: finalPhotoData,
+      lat: gpsFix.lat,
+      lon: gpsFix.lon,
+      acc: gpsFix.acc,
+      alt: gpsFix.alt,
+      address: addressName,
+      staffId: staffId,
+      centerCode: centerCode,
+      captureTimestamp: gpsFix.ts
+    };
+
+    // Update preview modal
+    previewImg.src = finalPhotoData;
+    previewLocality.textContent = addressName;
+    previewTime.textContent = new Date(gpsFix.ts).toLocaleTimeString();
+    previewCoords.textContent = `Lat: ${gpsFix.lat.toFixed(6)} • Lon: ${gpsFix.lon.toFixed(6)}`;
+    previewStaff.textContent = `Staff: ${staffId}`;
+
+    if (gpsFix.acc <= 15) {
+      previewAccBadge.className = 'preview-acc-pill ok';
+      previewAccBadge.textContent = `±${gpsFix.acc.toFixed(1)}m High Accuracy`;
+      previewGpsWarning.style.display = 'none';
+    } else if (gpsFix.acc <= 50) {
+      previewAccBadge.className = 'preview-acc-pill ok';
+      previewAccBadge.textContent = `±${Math.round(gpsFix.acc)}m Acceptable`;
+      previewGpsWarning.style.display = 'none';
+    } else {
+      previewAccBadge.className = 'preview-acc-pill warn';
+      previewAccBadge.textContent = `±${Math.round(gpsFix.acc)}m Coarse`;
+      previewGpsWarning.style.display = 'block';
+    }
+
+    photoPreviewModal.classList.add('active');
+
+  } catch(err) {
+    alert('GPS location permission denied or signal unavailable.\n\nCamera confirmation requires valid GPS coordinates. Please step into open sky, ensure location is turned on, and retry.');
+    startLiveCamera();
+  }
+}
+
+/* ==========================================================================
+   PHOTO CONFIRMATION & GOOGLE DRIVE SYNC
+   ========================================================================== */
+async function uploadPhotoToGoogleDrive(photoDataUrl, metadata) {
+  if (!CONFIG.DRIVE_WEBHOOK_URL) return null;
+
+  try {
+    showToast('☁️ Uploading stamped photo to Google Drive…', 'info');
+
+    const payload = {
+      image: photoDataUrl,
+      filename: `Verka_${(metadata.staffId || 'Staff').replace(/\s+/g, '_')}_${Date.now()}.jpg`,
+      staffId: metadata.staffId || '',
+      centerCode: metadata.centerCode || '',
+      lat: metadata.lat,
+      lon: metadata.lon,
+      acc: metadata.acc,
+      address: metadata.address,
+      timestamp: new Date(metadata.captureTimestamp).toISOString()
+    };
+
+    const res = await fetch(CONFIG.DRIVE_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+
+    const result = await res.json();
+    if (result && result.status === 'success' && result.fileUrl) {
+      showToast('✅ Stamped photo saved to Google Drive!', 'success');
+      return result.fileUrl;
+    }
+  } catch(err) {
+    console.warn('Google Drive webhook upload error:', err);
+    showToast('Note: Photo saved locally. Drive upload can be retried.', 'warn');
+  }
+  return null;
+}
+
+async function confirmStagedPhoto() {
+  if (!stagedAuditData) return;
+
+  confirmedPhotoAudit = Object.assign({}, stagedAuditData);
+  photoPreviewModal.classList.remove('active');
+
+  // Persist high-res photo to IndexedDB
+  await savePhotoRecordToIDB(confirmedPhotoAudit.id, confirmedPhotoAudit.photo, {
+    staffId: confirmedPhotoAudit.staffId,
+    centerCode: confirmedPhotoAudit.centerCode,
+    lat: confirmedPhotoAudit.lat,
+    lon: confirmedPhotoAudit.lon,
+    acc: confirmedPhotoAudit.acc,
+    address: confirmedPhotoAudit.address,
+    captureTimestamp: confirmedPhotoAudit.captureTimestamp
+  });
+
+  // Save stamped copy to device storage/downloads if enabled
+  if (CONFIG.AUTO_SAVE_TO_DEVICE) {
+    try {
+      const a = document.createElement('a');
+      a.href = confirmedPhotoAudit.photo;
+      a.download = `Verka_${(confirmedPhotoAudit.staffId || 'Audit').replace(/\s+/g, '_')}_${Date.now()}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 300);
+    } catch(e) {}
+  }
+
+  // Update Main Form Photo Card UI
+  photoEmptyState.style.display = 'none';
+  photoConfirmedState.style.display = 'flex';
+  photoThumbImg.src = confirmedPhotoAudit.photo;
+  photoStatusPill.className = 'photo-pill verified';
+  photoStatusPill.textContent = 'VERIFIED';
+  photoMetaSummary.textContent = `±${Math.round(confirmedPhotoAudit.acc)}m • ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleTimeString()} • ${confirmedPhotoAudit.address}`;
+
+  // Automatically populate & sync GPS Coordinates in main app!
+  lockedResult = {
+    lat: confirmedPhotoAudit.lat,
+    lon: confirmedPhotoAudit.lon,
+    acc: confirmedPhotoAudit.acc,
+    alt: confirmedPhotoAudit.alt,
+    speed: 0,
+    sampleCount: 1,
+    ts: confirmedPhotoAudit.captureTimestamp,
+    photoAuditId: confirmedPhotoAudit.id
+  };
+  displayLockedResults(lockedResult);
+  addressText.textContent = confirmedPhotoAudit.address;
+
+  // Background upload to Google Drive if Webhook configured
+  if (CONFIG.DRIVE_WEBHOOK_URL) {
+    uploadPhotoToGoogleDrive(confirmedPhotoAudit.photo, confirmedPhotoAudit).then(driveUrl => {
+      if (driveUrl) {
+        confirmedPhotoAudit.driveUrl = driveUrl;
+        photoMetaSummary.innerHTML = `☁️ <a href="${driveUrl}" target="_blank" style="color:var(--verka-blue); font-weight:700;">View in Drive</a> &bull; ±${Math.round(confirmedPhotoAudit.acc)}m`;
+      }
+    });
+  }
+
+  // Auto-Return to Google Form with prefilled location
+  if (CONFIG.AUTO_RETURN_TO_FORM !== false) {
+    showToast('✅ Photo & Location verified! Returning to Google Form in 2s…', 'success');
+    let secs = 2;
+    const toastInterval = setInterval(() => {
+      secs--;
+      if (secs > 0) {
+        showToast(`✅ Verified! Returning to Google Form in ${secs}s…`, 'success');
+      } else {
+        clearInterval(toastInterval);
+        openPrefilledForm();
+      }
+    }, 1000);
+  } else {
+    showToast('✅ Photo attached & verified! Tap "RETURN TO GOOGLE FORM" below.', 'success');
+  }
+}
+
+function openFullViewModal(photoData, title, address, acc, meta) {
+  fullViewImg.src = photoData;
+  document.getElementById('viewModalTitle').textContent = title || 'Field Audit Photo';
+  fullViewAddress.textContent = address || 'Location';
+  fullViewAcc.textContent = acc ? `±${Math.round(acc)}m` : 'Verified';
+  fullViewMeta.textContent = meta || '';
+  photoViewModal.classList.add('active');
+
+  btnDownloadPhoto.onclick = () => {
+    const a = document.createElement('a');
+    a.href = photoData;
+    a.download = `Verka-Audit-${Date.now()}.jpg`;
+    a.click();
+  };
+}
+
+async function viewHistoryPhoto(photoId) {
+  const photo = await getPhotoRecordFromIDB(photoId);
+  if (!photo) {
+    showToast('Photo not found in local storage.', 'warn');
+    return;
+  }
+  openFullViewModal(photo, `Audit Photo #${photoId}`, 'Field Site Photo', null, `Photo ID: ${photoId}`);
+}
+
+// Settings Modal
+const settingsModal = document.getElementById('settingsModal');
+const btnSettings = document.getElementById('btnSettings');
+const btnCloseSettings = document.getElementById('btnCloseSettings');
+const btnSaveSettings = document.getElementById('btnSaveSettings');
+
+/* ==========================================================================
+   INITIALIZATION & PERSISTENCE
+   ========================================================================== */
+function init() {
+  if (CONFIG.TEST_MODE) testBadge.style.display = 'inline-block';
+
+  // Restore staff info
+  try {
+    const profile = JSON.parse(localStorage.getItem('verka_staff_profile') || '{}');
+    if (profile.staffId) staffIdInput.value = profile.staffId;
+    if (profile.centerCode) centerCodeInput.value = profile.centerCode;
+  } catch(e) {}
+
+  staffIdInput.addEventListener('change', saveStaffProfile);
+  centerCodeInput.addEventListener('change', saveStaffProfile);
+
+  renderHistory();
+}
+
+function saveStaffProfile() {
+  const profile = {
+    staffId: staffIdInput.value.trim(),
+    centerCode: centerCodeInput.value.trim()
+  };
+  localStorage.setItem('verka_staff_profile', JSON.stringify(profile));
+}
+
+function showToast(text, type = 'info') {
+  toastMsg.className = 'toast show ' + type;
+  toastMsg.innerHTML = text;
+}
+function clearToast() {
+  toastMsg.className = 'toast';
+  toastMsg.textContent = '';
+}
+
+/* ==========================================================================
+   HIGH-ACCURACY GPS ENGINE (Continuous Warm-up + Weighted Centroid)
+   ========================================================================== */
+function startGpsAcquisition() {
+  clearToast();
+  samples = [];
+  latestFix = null;
+  lockedResult = null;
+
+  startBtn.style.display = 'none';
+  resultBox.classList.remove('show');
+  radarBox.classList.add('active');
+
+  liveAccBadge.className = 'live-acc-badge poor';
+  liveAccBadge.innerHTML = '<span>Acquiring Satellite Lock…</span>';
+  meterBarFill.style.width = '10%';
+  meterBarFill.style.backgroundColor = 'var(--err-red)';
+  meterFixCount.textContent = 'Fixes: 0';
+  btnForceVal.textContent = '–';
+  btnForceLock.disabled = true;
+
+  if (CONFIG.TEST_MODE) {
+    runSimulatedGps();
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    showToast('Geolocation is not supported by your browser or device.', 'error');
+    stopGpsAcquisition();
+    return;
+  }
+
+  const options = {
+    enableHighAccuracy: true,
+    timeout: 30000,
+    maximumAge: 0
+  };
+
+  // Start continuous watch to allow hardware GPS chip to acquire ephemeris and satellites
+  watchId = navigator.geolocation.watchPosition(handlePositionUpdate, handlePositionError, options);
+
+  // Set timeout safety: if takes longer than MAX_WAIT_TIME_MS, enable Force Lock with best fix
+  acquisitionTimer = setTimeout(() => {
+    if (watchId !== null) {
+      if (samples.length > 0) {
+        liveStatusSub.innerHTML = 'GPS signal stabilized. You can lock current position or continue waiting.';
+        btnForceLock.disabled = false;
+      } else {
+        liveStatusSub.innerHTML = 'Taking longer than usual. Please move outdoors away from tall concrete roofs.';
+      }
+    }
+  }, CONFIG.MAX_WAIT_TIME_MS);
+}
+
+function handlePositionUpdate(pos) {
+  const { latitude, longitude, accuracy, altitude, speed } = pos.coords;
+  latestFix = {
+    lat: latitude,
+    lon: longitude,
+    acc: accuracy,
+    alt: altitude || null,
+    speed: speed || 0,
+    ts: pos.timestamp || Date.now()
+  };
+
+  // Speed warning if field staff is traveling in a car/bike
+  if (speed && speed > 1.5) { // ~5.4 km/h
+    liveStatusSub.innerHTML = '⚠️ Moving too fast (' + Math.round(speed * 3.6) + ' km/h). Stand still for accurate lock.';
+  } else if (accuracy > 50) {
+    liveStatusSub.innerHTML = '📡 Reading from Cell Tower (±' + Math.round(accuracy) + 'm). <b>Step outdoors into open sky</b> for &lt;10m satellite lock…';
+  } else {
+    liveStatusSub.innerHTML = 'Satellite fix in progress (±' + Math.round(accuracy) + 'm). Keep device steady…';
+  }
+
+  // Update Live Accuracy Gauge
+  btnForceVal.textContent = '±' + Math.round(accuracy) + 'm';
+  btnForceLock.disabled = false;
+
+  // Filter: Ignore coarse tower readings (> 60m) if we already have better readings
+  if (accuracy <= 60 || samples.length === 0) {
+    samples.push(latestFix);
+  }
+
+  meterFixCount.textContent = 'Fixes: ' + samples.length;
+
+  // Visual Gauge updates
+  const progressPercent = Math.min(100, Math.max(15, Math.round((1 - (accuracy / 60)) * 100)));
+  meterBarFill.style.width = progressPercent + '%';
+
+  if (accuracy <= CONFIG.TARGET_ACCURACY_M) {
+    liveAccBadge.className = 'live-acc-badge good';
+    liveAccBadge.innerHTML = '<span>🟢 Satellite Lock: ±' + accuracy.toFixed(1) + 'm</span>';
+    meterBarFill.style.backgroundColor = 'var(--ok-green)';
+  } else if (accuracy <= 25) {
+    liveAccBadge.className = 'live-acc-badge fair';
+    liveAccBadge.innerHTML = '<span>🟡 Good Signal: ±' + Math.round(accuracy) + 'm</span>';
+    meterBarFill.style.backgroundColor = 'var(--warn-amber)';
+  } else {
+    liveAccBadge.className = 'live-acc-badge poor';
+    liveAccBadge.innerHTML = '<span>🔴 Coarse Signal: ±' + Math.round(accuracy) + 'm</span>';
+    meterBarFill.style.backgroundColor = 'var(--err-red)';
+  }
+
+  // Check auto-lock condition: Target accuracy achieved and collected at least 3 samples
+  if (accuracy <= CONFIG.TARGET_ACCURACY_M && samples.length >= 3) {
+    completeLock();
+  }
+}
+
+function handlePositionError(err) {
+  let msg = 'Could not get location.';
+  if (err.code === 1) msg = 'Location permission denied. Please allow location in browser settings.';
+  else if (err.code === 2) msg = 'GPS signal unavailable. Please ensure device location is ON.';
+  else if (err.code === 3) msg = 'GPS request timed out. Please step into open sky.';
+  showToast(msg, 'error');
+  stopGpsAcquisition();
+}
+
+function stopGpsAcquisition() {
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  if (acquisitionTimer) {
+    clearTimeout(acquisitionTimer);
+    acquisitionTimer = null;
+  }
+  radarBox.classList.remove('active');
+  startBtn.style.display = 'flex';
+}
+
+// Compute high precision weighted centroid from collected samples
+function computeWeightedCentroid(sampleList) {
+  if (!sampleList || sampleList.length === 0) return null;
+  if (sampleList.length === 1) return sampleList[0];
+
+  // Weight inversely proportional to accuracy variance: w = 1 / (acc^2)
+  let sumWeight = 0, sumLat = 0, sumLon = 0;
+  let bestAcc = Infinity;
+  let bestAlt = null;
+
+  for (const s of sampleList) {
+    const w = 1 / (s.acc * s.acc);
+    sumLat += s.lat * w;
+    sumLon += s.lon * w;
+    sumWeight += w;
+    if (s.acc < bestAcc) {
+      bestAcc = s.acc;
+      bestAlt = s.alt;
+    }
+  }
+
+  return {
+    lat: sumLat / sumWeight,
+    lon: sumLon / sumWeight,
+    acc: bestAcc,
+    alt: bestAlt,
+    speed: sampleList[sampleList.length - 1].speed,
+    sampleCount: sampleList.length,
+    ts: Date.now()
+  };
+}
+
+function completeLock() {
+  stopGpsAcquisition();
+
+  // Compute best fix
+  const bestFix = computeWeightedCentroid(samples) || latestFix;
+  if (!bestFix) {
+    showToast('Failed to acquire coordinates. Please try again.', 'error');
+    return;
+  }
+
+  lockedResult = bestFix;
+  displayLockedResults(bestFix);
+
+  // Trigger haptic vibration if supported (Pro physical feedback)
+  if ('vibrate' in navigator) {
+    try { navigator.vibrate([100, 50, 100]); } catch(e) {}
+  }
+
+  // Auto-Submit directly to Google Form if enabled in Settings
+  if (CONFIG.AUTO_SUBMIT) {
+    showToast('Target accuracy achieved! Auto-submitting to Google Form…', 'info');
+    setTimeout(() => {
+      submitDirectToGoogleForm();
+    }, 700);
+  }
+}
+
+/* ==========================================================================
+   SIMULATION / TEST MODE
+   ========================================================================== */
+function runSimulatedGps() {
+  let step = 0;
+  const mockSequence = [
+    { acc: 85, lat: 30.820810, lon: 75.171800, delay: 600 },
+    { acc: 38, lat: 30.820690, lon: 75.171520, delay: 900 },
+    { acc: 16, lat: 30.820610, lon: 75.171410, delay: 1000 },
+    { acc: 7.2, lat: 30.820585, lon: 75.171372, delay: 1100 },
+    { acc: 4.6, lat: 30.820582, lon: 75.171370, delay: 1000 }
+  ];
+
+  function nextStep() {
+    if (step >= mockSequence.length) {
+      completeLock();
+      return;
+    }
+    const cur = mockSequence[step++];
+    handlePositionUpdate({
+      coords: {
+        latitude: cur.lat,
+        longitude: cur.lon,
+        accuracy: cur.acc,
+        altitude: 246,
+        speed: 0
+      },
+      timestamp: Date.now()
+    });
+    acquisitionTimer = setTimeout(nextStep, cur.delay);
+  }
+  nextStep();
+}
+
+/* ==========================================================================
+   DISPLAY & LEAFLET MAP RENDERING
+   ========================================================================== */
+function displayLockedResults(data) {
+  latDisplay.textContent = data.lat.toFixed(6);
+  lonDisplay.textContent = data.lon.toFixed(6);
+
+  const altStr = data.alt ? Math.round(data.alt) + 'm' : 'N/A';
+  const speedStr = data.speed ? Math.round(data.speed * 3.6) + ' km/h' : '0 km/h (Stationary)';
+  altSpeedDisplay.textContent = altStr + ' · ' + speedStr;
+
+  timeDisplay.textContent = new Date(data.ts).toLocaleTimeString();
+  samplesDisplay.textContent = (data.sampleCount || 1) + ' satellite fixes averaged (Weighted Centroid)';
+
+  accPill.textContent = '±' + data.acc.toFixed(1) + ' m';
+  if (data.acc <= CONFIG.TARGET_ACCURACY_M) {
+    accBanner.className = 'accuracy-banner';
+    accTitle.textContent = 'High-Precision Satellite Lock';
+    accDesc.textContent = 'Target accuracy achieved (±' + data.acc.toFixed(1) + 'm)';
+    btnDirectSubmit.style.background = 'var(--ok-green)';
+    btnDirectSubmit.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg><span>SUBMIT TO GOOGLE FORM (DIRECT)</span>';
+  } else if (data.acc <= 25) {
+    accBanner.className = 'accuracy-banner warn';
+    accTitle.textContent = 'Moderate Accuracy Lock';
+    accDesc.textContent = 'Good for field audit (±' + data.acc.toFixed(1) + 'm)';
+    btnDirectSubmit.style.background = 'var(--ok-green)';
+    btnDirectSubmit.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg><span>SUBMIT TO GOOGLE FORM (DIRECT)</span>';
+  } else {
+    accBanner.className = 'accuracy-banner warn';
+    accTitle.textContent = 'Coarse Accuracy (Cell Tower / Indoors)';
+    accDesc.textContent = 'Satellites blocked by roof/walls. Step outdoors for <10m precision.';
+    btnDirectSubmit.style.background = 'var(--warn-amber)';
+    btnDirectSubmit.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg><span>SUBMIT ANYWAY (COARSE ±' + Math.round(data.acc) + 'm)</span>';
+  }
+
+  // Google Maps link
+  const mapsUrl = `https://www.google.com/maps?q=${data.lat.toFixed(6)},${data.lon.toFixed(6)}`;
+  gmapsLink.href = mapsUrl;
+
+  resultBox.classList.add('show');
+
+  // Render Interactive Leaflet Map
+  renderLeafletMap(data.lat, data.lon, data.acc);
+
+  // Fetch human readable address
+  fetchReverseGeocode(data.lat, data.lon);
+}
+
+let streetTiles = null;
+let satTiles = null;
+let currentMapMode = 'street';
+
+function renderLeafletMap(lat, lon, accuracy) {
+  // Wait for container to be visible in DOM
+  setTimeout(() => {
+    if (!leafletMap) {
+      leafletMap = L.map('map', {
+        zoomControl: false,
+        attributionControl: false
+      }).setView([lat, lon], 17);
+
+      // CartoDB Voyager tiles (High performance, zero 403 blocks)
+      streetTiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        maxZoom: 20,
+        subdomains: 'abcd'
+      });
+
+      // Esri World Imagery (Satellite)
+      satTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19
+      });
+
+      streetTiles.addTo(leafletMap);
+      L.control.zoom({ position: 'bottomright' }).addTo(leafletMap);
+
+      const btnStreet = document.getElementById('btnLayerStreet');
+      const btnSat = document.getElementById('btnLayerSat');
+
+      btnStreet.addEventListener('click', () => {
+        if (currentMapMode !== 'street') {
+          leafletMap.removeLayer(satTiles);
+          streetTiles.addTo(leafletMap);
+          currentMapMode = 'street';
+          btnStreet.classList.add('active');
+          btnSat.classList.remove('active');
+        }
+      });
+
+      btnSat.addEventListener('click', () => {
+        if (currentMapMode !== 'sat') {
+          leafletMap.removeLayer(streetTiles);
+          satTiles.addTo(leafletMap);
+          currentMapMode = 'sat';
+          btnSat.classList.add('active');
+          btnStreet.classList.remove('active');
+        }
+      });
+    } else {
+      leafletMap.invalidateSize();
+      leafletMap.setView([lat, lon], 17);
+    }
+
+    // Remove prior marker & accuracy circle
+    if (mapMarker) leafletMap.removeLayer(mapMarker);
+    if (mapCircle) leafletMap.removeLayer(mapCircle);
+
+    // Add accuracy bubble (shrinks with higher accuracy)
+    mapCircle = L.circle([lat, lon], {
+      radius: accuracy,
+      color: '#c8102e',
+      fillColor: '#c8102e',
+      fillOpacity: 0.15,
+      weight: 1.5
+    }).addTo(leafletMap);
+
+    // Custom marker pin
+    const pinIcon = L.divIcon({
+      className: 'custom-map-pin',
+      html: `<div style="width:16px;height:16px;border-radius:50%;background:#c8102e;border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>`,
+      iconSize: [16, 16],
+      iconAnchor: [8, 8]
+    });
+
+    mapMarker = L.marker([lat, lon], { icon: pinIcon }).addTo(leafletMap);
+  }, 100);
+}
+
+// Reverse Geocoding via OpenStreetMap Nominatim
+function fetchReverseGeocode(lat, lon) {
+  addressText.className = 'address-text loading';
+  addressText.textContent = 'Identifying village / area name…';
+
+  const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
+
+  fetch(url, { headers: { 'Accept': 'application/json' } })
+    .then(res => res.json())
+    .then(data => {
+      addressText.className = 'address-text';
+      if (data && data.address) {
+        const a = data.address;
+        const parts = [
+          a.village || a.town || a.suburb || a.neighbourhood || a.road || '',
+          a.tehsil || a.county || '',
+          a.state_district || a.district || '',
+          a.state || '',
+          a.postcode || ''
+        ].filter(p => p.trim() !== '');
+
+        addressText.textContent = parts.length > 0 ? parts.join(', ') : (data.display_name || 'Address identified');
+      } else {
+        addressText.textContent = 'Coordinates: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
+      }
+    })
+    .catch(() => {
+      addressText.className = 'address-text';
+      addressText.textContent = 'Nearby: ' + lat.toFixed(5) + ', ' + lon.toFixed(5) + ' (Reverse geocoding unavailable offline)';
+    });
+}
+
+/* ==========================================================================
+   GOOGLE FORM INTEGRATION (Direct Background Submit & Form URL)
+   ========================================================================== */
+function buildFormUrl(data) {
+  const params = new URLSearchParams();
+  params.set(CONFIG.LATITUDE_ENTRY_ID, data.lat.toFixed(6));
+  params.set(CONFIG.LONGITUDE_ENTRY_ID, data.lon.toFixed(6));
+
+  const mapsUrl = `https://www.google.com/maps?q=${data.lat.toFixed(6)},${data.lon.toFixed(6)}`;
+  if (CONFIG.MAPS_ENTRY_ID) params.set(CONFIG.MAPS_ENTRY_ID, mapsUrl);
+  if (CONFIG.ACCURACY_ENTRY_ID) params.set(CONFIG.ACCURACY_ENTRY_ID, Math.round(data.acc) + ' m');
+  if (CONFIG.TIMESTAMP_ENTRY_ID) params.set(CONFIG.TIMESTAMP_ENTRY_ID, new Date(data.ts).toISOString());
+  if (CONFIG.STAFF_ENTRY_ID && staffIdInput.value.trim()) params.set(CONFIG.STAFF_ENTRY_ID, staffIdInput.value.trim());
+  if (CONFIG.CENTER_ENTRY_ID && centerCodeInput.value.trim()) params.set(CONFIG.CENTER_ENTRY_ID, centerCodeInput.value.trim());
+  const photoVal = confirmedPhotoAudit ? (confirmedPhotoAudit.driveUrl || ('PHOTO_AUDIT_ID_' + confirmedPhotoAudit.id)) : '';
+  if (CONFIG.PHOTO_ENTRY_ID && photoVal) params.set(CONFIG.PHOTO_ENTRY_ID, photoVal);
+
+  const sep = CONFIG.GOOGLE_FORM_BASE_URL.indexOf('?') > -1 ? '&' : '?';
+  return CONFIG.GOOGLE_FORM_BASE_URL + sep + params.toString();
+}
+
+function submitDirectToGoogleForm() {
+  if (!lockedResult) return;
+
+  if (lockedResult.acc > 50) {
+    const ok = confirm(`⚠️ Notice: Accuracy is ±${Math.round(lockedResult.acc)}m (Coarse cell-tower fix).\n\nFor official audit records, satellite lock (<10m) is recommended.\n\nDo you want to submit this location anyway?`);
+    if (!ok) return;
+  }
+
+  btnDirectSubmit.disabled = true;
+  btnDirectSubmit.innerHTML = '<span>SUBMITTING…</span>';
+
+  // Construct formResponse URL
+  const formResponseUrl = CONFIG.GOOGLE_FORM_BASE_URL.replace(/\/viewform.*$/, '/formResponse');
+  const mapsUrl = `https://www.google.com/maps?q=${lockedResult.lat.toFixed(6)},${lockedResult.lon.toFixed(6)}`;
+  const photoVal = confirmedPhotoAudit ? (confirmedPhotoAudit.driveUrl || ('PHOTO_AUDIT_ID_' + confirmedPhotoAudit.id)) : '';
+
+  // Prepare key-value entries
+  const payload = [
+    [CONFIG.LATITUDE_ENTRY_ID, lockedResult.lat.toFixed(6)],
+    [CONFIG.LONGITUDE_ENTRY_ID, lockedResult.lon.toFixed(6)]
+  ];
+  if (CONFIG.MAPS_ENTRY_ID) payload.push([CONFIG.MAPS_ENTRY_ID, mapsUrl]);
+  if (CONFIG.ACCURACY_ENTRY_ID) payload.push([CONFIG.ACCURACY_ENTRY_ID, Math.round(lockedResult.acc) + ' m']);
+  if (CONFIG.TIMESTAMP_ENTRY_ID) payload.push([CONFIG.TIMESTAMP_ENTRY_ID, new Date(lockedResult.ts).toISOString()]);
+  if (CONFIG.STAFF_ENTRY_ID && staffIdInput.value.trim()) payload.push([CONFIG.STAFF_ENTRY_ID, staffIdInput.value.trim()]);
+  if (CONFIG.CENTER_ENTRY_ID && centerCodeInput.value.trim()) payload.push([CONFIG.CENTER_ENTRY_ID, centerCodeInput.value.trim()]);
+  if (CONFIG.PHOTO_ENTRY_ID && photoVal) payload.push([CONFIG.PHOTO_ENTRY_ID, photoVal]);
+
+  // Method 1: Invisible IFrame Form Submit (Native browser form post - 100% immune to CORS)
+  try {
+    const hiddenForm = document.createElement('form');
+    hiddenForm.method = 'POST';
+    hiddenForm.action = formResponseUrl;
+    hiddenForm.target = 'gform_hidden_iframe';
+    hiddenForm.style.display = 'none';
+
+    for (const [key, val] of payload) {
+      if (key) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = val;
+        hiddenForm.appendChild(input);
+      }
+    }
+
+    document.body.appendChild(hiddenForm);
+    hiddenForm.submit();
+    setTimeout(() => {
+      if (hiddenForm.parentNode) hiddenForm.parentNode.removeChild(hiddenForm);
+    }, 1500);
+
+    btnDirectSubmit.disabled = false;
+    btnDirectSubmit.innerHTML = '<span>✅ SUBMITTED TO GOOGLE FORM</span>';
+    showToast('✅ Geotag successfully recorded in Google Form & Sheet!', 'success');
+    saveToHistory(lockedResult, 'Synced');
+    return;
+  } catch(e) {
+    console.warn('IFrame submit failed, falling back to fetch', e);
+  }
+
+  // Method 2: Fetch POST fallback
+  const formData = new URLSearchParams();
+  for (const [key, val] of payload) {
+    if (key) formData.append(key, val);
+  }
+
+  fetch(formResponseUrl, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: formData.toString()
+  })
+  .then(() => {
+    btnDirectSubmit.disabled = false;
+    btnDirectSubmit.innerHTML = '<span>✅ SUBMITTED TO GOOGLE FORM</span>';
+    showToast('✅ Geotag successfully submitted to Google Form & Sheet!', 'success');
+    saveToHistory(lockedResult, 'Synced');
+  })
+  .catch((err) => {
+    btnDirectSubmit.disabled = false;
+    btnDirectSubmit.innerHTML = '<span>SUBMIT TO GOOGLE FORM (DIRECT)</span>';
+    showToast('Notice: Could not submit directly. Saved to local history. Use "OPEN IN GOOGLE FORM APP" to complete.', 'warn');
+    saveToHistory(lockedResult, 'Offline');
+  });
+}
+
+function openPrefilledForm() {
+  if (!lockedResult) {
+    showToast('Please capture location or take photo first before opening form.', 'warn');
+    return;
+  }
+  const url = buildFormUrl(lockedResult);
+  saveToHistory(lockedResult, 'Synced');
+  // Use location.href so mobile browsers (Chrome / Safari) do not block it as a pop-up
+  window.location.href = url;
+}
+
+/* ==========================================================================
+   OFFLINE HISTORY LOGGING
+   ========================================================================== */
+function getHistory() {
+  try {
+    return JSON.parse(localStorage.getItem('verka_gps_history') || '[]');
+  } catch(e) { return []; }
+}
+
+function saveToHistory(record, status) {
+  const history = getHistory();
+  const photoId = (confirmedPhotoAudit && confirmedPhotoAudit.id) ? confirmedPhotoAudit.id : null;
+  const entry = {
+    id: photoId || Date.now(),
+    lat: record.lat.toFixed(6),
+    lon: record.lon.toFixed(6),
+    acc: Math.round(record.acc),
+    staff: staffIdInput.value.trim() || 'Staff',
+    center: centerCodeInput.value.trim() || 'Center',
+    status: status,
+    hasPhoto: !!photoId,
+    photoId: photoId,
+    time: new Date().toLocaleTimeString()
+  };
+  history.unshift(entry);
+  if (history.length > 20) history.pop();
+  localStorage.setItem('verka_gps_history', JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const history = getHistory();
+  const listEl = document.getElementById('historyList');
+  document.getElementById('historyCount').textContent = history.length;
+
+  if (history.length === 0) {
+    listEl.innerHTML = '<div style="font-size:12px; color:var(--ink-secondary); text-align:center; padding:10px;">No captures yet today.</div>';
+    return;
+  }
+
+  listEl.innerHTML = history.map(item => `
+    <div class="history-item">
+      <div class="history-info">
+        <b>${item.center} · ${item.staff}</b>
+        <span>${item.lat}, ${item.lon} (±${item.acc}m) · ${item.time}</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        ${item.hasPhoto ? `<button type="button" class="link-pill" style="color:var(--verka-red); font-size:11px; padding:3px 6px; font-weight:700;" onclick="viewHistoryPhoto(${item.photoId})">📷 Photo</button>` : ''}
+        <span class="history-badge ${item.status === 'Synced' ? 'synced' : 'offline'}">${item.status}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ==========================================================================
+   EVENT LISTENERS & MODAL MANAGEMENT
+   ========================================================================== */
+startBtn.addEventListener('click', startGpsAcquisition);
+btnCancelGps.addEventListener('click', stopGpsAcquisition);
+btnForceLock.addEventListener('click', () => {
+  if (latestFix && latestFix.acc > 50) {
+    const ok = confirm(`⚠️ Notice: Current accuracy is ±${Math.round(latestFix.acc)}m (from Cell Towers).\n\nHardware GPS satellites require being outdoors under open sky (down to 3–10m).\n\nDo you want to lock this coarse location anyway?`);
+    if (!ok) return;
+  }
+  completeLock();
+});
+
+btnDirectSubmit.addEventListener('click', submitDirectToGoogleForm);
+btnOpenForm.addEventListener('click', openPrefilledForm);
+btnRetake.addEventListener('click', startGpsAcquisition);
+
+btnCopyCoords.addEventListener('click', () => {
+  if (!lockedResult) return;
+  const text = `${lockedResult.lat.toFixed(6)}, ${lockedResult.lon.toFixed(6)}`;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('Coordinates copied to clipboard: ' + text, 'success');
+  }).catch(() => {
+    prompt('Copy coordinates:', text);
+  });
+});
+
+document.getElementById('btnClearHistory').addEventListener('click', () => {
+  if (confirm('Clear today\'s visit history?')) {
+    localStorage.removeItem('verka_gps_history');
+    renderHistory();
+  }
+});
+
+// Camera & Photo Event Listeners
+btnOpenCam.addEventListener('click', startLiveCamera);
+btnRetakeFromCard.addEventListener('click', startLiveCamera);
+btnViewAttachedPhoto.addEventListener('click', () => {
+  if (confirmedPhotoAudit) {
+    openFullViewModal(confirmedPhotoAudit.photo, 'Attached Field Photo', confirmedPhotoAudit.address, confirmedPhotoAudit.acc, `Captured: ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleString()}`);
+  }
+});
+photoThumbWrap.addEventListener('click', () => {
+  if (confirmedPhotoAudit) {
+    openFullViewModal(confirmedPhotoAudit.photo, 'Attached Field Photo', confirmedPhotoAudit.address, confirmedPhotoAudit.acc, `Captured: ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleString()}`);
+  }
+});
+
+btnFlipCam.addEventListener('click', switchCamera);
+btnCloseCam.addEventListener('click', stopLiveCamera);
+btnShutter.addEventListener('click', captureShutterPhoto);
+
+btnPreviewRetake.addEventListener('click', () => {
+  photoPreviewModal.classList.remove('active');
+  startLiveCamera();
+});
+btnPreviewConfirm.addEventListener('click', confirmStagedPhoto);
+
+btnCloseViewModal.addEventListener('click', () => {
+  photoViewModal.classList.remove('active');
+});
+
+// Settings Modal Controls
+btnSettings.addEventListener('click', () => {
+  document.getElementById('cfgFormUrl').value = CONFIG.GOOGLE_FORM_BASE_URL;
+  document.getElementById('cfgLatId').value = CONFIG.LATITUDE_ENTRY_ID;
+  document.getElementById('cfgLonId').value = CONFIG.LONGITUDE_ENTRY_ID;
+  document.getElementById('cfgMapsId').value = CONFIG.MAPS_ENTRY_ID;
+  document.getElementById('cfgAccId').value = CONFIG.ACCURACY_ENTRY_ID;
+  document.getElementById('cfgTimeId').value = CONFIG.TIMESTAMP_ENTRY_ID;
+  document.getElementById('cfgStaffId').value = CONFIG.STAFF_ENTRY_ID || '';
+  document.getElementById('cfgCenterId').value = CONFIG.CENTER_ENTRY_ID || '';
+  document.getElementById('cfgPhotoId').value = CONFIG.PHOTO_ENTRY_ID || '';
+  document.getElementById('cfgTargetAcc').value = CONFIG.TARGET_ACCURACY_M;
+  document.getElementById('cfgAutoSubmit').checked = !!CONFIG.AUTO_SUBMIT;
+  document.getElementById('cfgAutoReturn').checked = CONFIG.AUTO_RETURN_TO_FORM !== false;
+  document.getElementById('cfgTestMode').checked = CONFIG.TEST_MODE;
+  settingsModal.classList.add('open');
+});
+
+btnCloseSettings.addEventListener('click', () => settingsModal.classList.remove('open'));
+
+btnSaveSettings.addEventListener('click', () => {
+  CONFIG.GOOGLE_FORM_BASE_URL = document.getElementById('cfgFormUrl').value.trim();
+  CONFIG.LATITUDE_ENTRY_ID = document.getElementById('cfgLatId').value.trim();
+  CONFIG.LONGITUDE_ENTRY_ID = document.getElementById('cfgLonId').value.trim();
+  CONFIG.MAPS_ENTRY_ID = document.getElementById('cfgMapsId').value.trim();
+  CONFIG.ACCURACY_ENTRY_ID = document.getElementById('cfgAccId').value.trim();
+  CONFIG.TIMESTAMP_ENTRY_ID = document.getElementById('cfgTimeId').value.trim();
+  CONFIG.STAFF_ENTRY_ID = document.getElementById('cfgStaffId').value.trim();
+  CONFIG.CENTER_ENTRY_ID = document.getElementById('cfgCenterId').value.trim();
+  CONFIG.PHOTO_ENTRY_ID = document.getElementById('cfgPhotoId').value.trim();
+  CONFIG.TARGET_ACCURACY_M = parseFloat(document.getElementById('cfgTargetAcc').value) || 10;
+  CONFIG.AUTO_SUBMIT = document.getElementById('cfgAutoSubmit').checked;
+  CONFIG.AUTO_RETURN_TO_FORM = document.getElementById('cfgAutoReturn').checked;
+  CONFIG.TEST_MODE = document.getElementById('cfgTestMode').checked;
+
+  localStorage.setItem('verka_gps_config', JSON.stringify(CONFIG));
+  testBadge.style.display = CONFIG.TEST_MODE ? 'inline-block' : 'none';
+  settingsModal.classList.remove('open');
+  showToast('Settings saved successfully.', 'success');
+});
+
+// Initialize on page load
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
