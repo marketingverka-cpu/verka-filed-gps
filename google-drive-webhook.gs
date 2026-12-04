@@ -31,7 +31,7 @@ function doPost(e) {
     }
 
     var data = JSON.parse(e.postData.contents);
-    var rawBase64 = data.image || "";
+    var rawBase64 = data.base64Photo || data.photoBase64 || data.image || "";
     
     // Extract base64 image data
     var base64Data = rawBase64.replace(/^data:image\/\w+;base64,/, "");
@@ -46,9 +46,10 @@ function doPost(e) {
     var staffCode = (data.staffId || "Staff").replace(/[^a-zA-Z0-9_-]/g, "_");
     var centerCode = (data.centerCode || "Center").replace(/[^a-zA-Z0-9_-]/g, "_");
     var dateStamp = Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyyMMdd_HHmmss");
-    var fileName = data.filename || ("Verka_" + staffCode + "_" + centerCode + "_" + dateStamp + ".jpg");
+    var fileName = data.fileName || data.filename || ("Verka_" + staffCode + "_" + centerCode + "_" + dateStamp + ".jpg");
+    var mimeType = data.mimeType || "image/jpeg";
 
-    var blob = Utilities.newBlob(decodedBytes, "image/jpeg", fileName);
+    var blob = Utilities.newBlob(decodedBytes, mimeType, fileName);
 
     // Save directly into the user's specified Google Drive folder:
     // https://drive.google.com/drive/folders/1cLqyQTtGvfZ0pGPG5GXTKtwWXFtbtaSU
@@ -65,8 +66,12 @@ function doPost(e) {
     // Save stamped photo to Google Drive folder
     var file = folder.createFile(blob);
 
-    // Set file sharing: Anyone with link can view
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    // Set file sharing: Anyone with link can view (ignore Workspace restriction errors)
+    try {
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (shareErr) {
+      // Some Google Workspace domains restrict public link sharing; file is still saved in Drive
+    }
 
     // Get public Google Drive URL
     var fileUrl = file.getUrl();
@@ -77,13 +82,14 @@ function doPost(e) {
       var ss = SpreadsheetApp.getActiveSpreadsheet();
       if (ss) {
         var sheet = ss.getActiveSheet();
+        var accVal = data.gpsAccuracy || (data.accuracy ? (data.accuracy + " m") : (data.acc ? (data.acc + " m") : ""));
         sheet.appendRow([
           new Date(),
           data.staffId || "",
           data.centerCode || "",
-          data.lat || "",
-          data.lon || "",
-          data.acc ? (data.acc + " m") : "",
+          data.lat || data.latitude || "",
+          data.lon || data.longitude || "",
+          accVal,
           data.address || "",
           fileUrl
         ]);
@@ -95,9 +101,11 @@ function doPost(e) {
     // Return success JSON
     return ContentService.createTextOutput(JSON.stringify({
       status: "success",
+      photoUrl: fileUrl,
       fileUrl: fileUrl,
       fileId: fileId,
-      fileName: fileName
+      fileName: fileName,
+      folderId: TARGET_FOLDER_ID
     })).setMimeType(ContentService.MimeType.JSON);
 
   } catch (err) {
@@ -113,6 +121,7 @@ function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify({
     status: "online",
     service: "Verka Field Photos Drive Webhook",
+    folderId: "1cLqyQTtGvfZ0pGPG5GXTKtwWXFtbtaSU",
     timestamp: new Date().toISOString()
   })).setMimeType(ContentService.MimeType.JSON);
 }

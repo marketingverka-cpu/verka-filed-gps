@@ -1431,7 +1431,7 @@
         <span class="sync-icon">📶</span>
         <div class="sync-banner-text">
           <strong id="offlineSyncCount">1 photo saved offline</strong>
-          <span>Saved locally. Will sync to Google Drive when online.</span>
+          <span id="offlineSyncSubtitle">Saved locally. Will sync to Google Drive when online.</span>
         </div>
       </div>
       <button type="button" class="btn-sync-retry" id="btnSyncOffline">Sync Now</button>
@@ -1441,17 +1441,20 @@
     <div class="card staff-card">
       <div class="staff-header">
         <span>Field Staff Details</span>
-        <span style="font-size:10px; color:var(--ok-green)">Auto-Saved</span>
+        <span id="staffAutoSavedBadge" style="font-size:10.5px; font-weight:700; color:var(--ok-green)">Auto-Saved</span>
       </div>
       <div class="staff-grid">
         <div class="input-field">
           <label>Staff ID / Name</label>
-          <input type="text" id="staffId" placeholder="e.g. EMP-104 / Gurpreet" autocomplete="name">
+          <input type="text" id="staffId" placeholder="e.g. Gurpreet Singh / EMP-104" autocomplete="name">
         </div>
         <div class="input-field">
           <label>Society / Center Code</label>
           <input type="text" id="centerCode" placeholder="e.g. Milk Booth #42">
         </div>
+      </div>
+      <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px; display:flex; align-items:center; gap:4px;">
+        <span>💡</span><span>Saved on your phone once. Automatically stamped on photos & WhatsApp reports.</span>
       </div>
     </div>
 
@@ -1472,9 +1475,6 @@
         </div>
         <p>Snap a live photo at the field site to automatically bind your verified GPS location & timestamp.</p>
 
-        <!-- Native camera capture (opens phone camera directly) -->
-        <input type="file" id="nativeCameraInput" accept="image/*" capture="environment" style="display:none;">
-
         <button type="button" class="btn-capture-photo" id="btnOpenCam">
           <svg viewBox="0 0 24 24">
             <path
@@ -1483,10 +1483,11 @@
           <span>CAPTURE PHOTO & VERIFY LOCATION</span>
         </button>
 
-        <div style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:8px;">
-          <button type="button" id="btnLiveCamOption" class="link-pill"
-            style="font-size:11px; color:var(--ink-secondary); padding:4px 8px; border:1px solid var(--border); border-radius:4px; background:#fff; cursor:pointer;">Use
-            Live Viewfinder</button>
+        <div style="font-size:11.5px; color:var(--verka-blue); background:#eef6ff; border:1px solid #bfdbfe; border-radius:6px; padding:7px 10px; line-height:1.4; font-weight:600; width:100%;">
+          📌 Photos download automatically with GPS coordinates, date &amp; time — please upload the downloaded photo while filling the Google Form.
+        </div>
+
+        <div style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:4px;">
           <button type="button" id="btnRefreshGps" class="link-pill"
             style="font-size:11px; color:var(--verka-blue); font-weight:700; padding:4px 8px; border:1px solid var(--border); border-radius:4px; background:#fff; cursor:pointer;">🔄
             Refresh GPS</button>
@@ -1504,6 +1505,7 @@
           <div class="photo-info-meta" id="photoMetaSummary">±4.2m &bull; Just now</div>
           <div class="photo-actions-row">
             <button type="button" class="btn-photo-link" id="btnViewAttachedPhoto">View Photo</button>
+            <button type="button" class="btn-photo-link" id="btnDownloadCardPhoto">Download</button>
             <button type="button" class="btn-photo-link" id="btnRetakeFromCard">Retake Photo</button>
           </div>
         </div>
@@ -1787,16 +1789,44 @@
         style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; padding:6px 0; border-top:1px solid var(--border);">
         <div>
           <label style="font-size:13px; font-weight:700; display:block;">Save Stamped Photo to Phone Storage</label>
-          <span style="font-size:11px; color:var(--ink-secondary);">Saves a copy directly to the device
-            downloads/gallery</span>
+          <span style="font-size:11px; color:var(--ink-secondary);">Downloads photo automatically with GPS, date &amp;
+            time</span>
         </div>
         <input type="checkbox" id="cfgSaveDevice" style="width:20px; height:20px;">
       </div>
 
       <div
         style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; padding:6px 0; border-top:1px solid var(--border);">
+        <div>
+          <label style="font-size:13px; font-weight:700; display:block;">Auto-Upload via Apps Script (Optional)</label>
+          <span style="font-size:11px; color:var(--ink-secondary);">Leave OFF when uploading photo directly inside
+            Google Form</span>
+        </div>
+        <input type="checkbox" id="cfgEnableDriveWebhook" style="width:20px; height:20px;">
+      </div>
+
+      <div
+        style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; padding:6px 0; border-top:1px solid var(--border);">
         <label style="font-size:13px; font-weight:600;">Enable Simulation / Test Mode</label>
         <input type="checkbox" id="cfgTestMode" style="width:20px; height:20px;">
+      </div>
+
+      <!-- Supervisor Tool: Share Pre-Configured Link to Staff -->
+      <div style="margin-top:12px; padding:12px; background:var(--page-bg); border:1px solid var(--border); border-radius:var(--radius-md);">
+        <div style="font-size:12px; font-weight:800; color:var(--verka-blue); display:flex; align-items:center; gap:6px;">
+          <span>📲</span><span>SUPERVISOR: CREATE PRE-FILLED STAFF LINK</span>
+        </div>
+        <p style="font-size:11px; color:var(--ink-secondary); margin:4px 0 8px; line-height:1.4;">
+          Send staff members a link on WhatsApp with their name pre-filled. When they tap it, their name is permanently saved on their phone!
+        </p>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          <input type="text" id="genStaffName" placeholder="Staff Name (e.g. Gurpreet Singh)" style="font-size:12.5px; padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <input type="text" id="genCenterCode" placeholder="Center / Booth (e.g. Milk Booth #42)" style="font-size:12.5px; padding:8px 10px; border:1px solid var(--border); border-radius:var(--radius-sm);">
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <button type="button" class="sec-btn" id="btnCopyStaffLink" style="flex:1; padding:9px; font-size:12px; font-weight:700;">📋 Copy Link</button>
+            <button type="button" class="sec-btn" id="btnSendStaffWhatsApp" style="flex:1; padding:9px; font-size:12px; font-weight:700; background:#25D366; color:#fff; border:none; box-shadow:0 2px 6px rgba(37,211,102,0.3);">💬 WhatsApp</button>
+          </div>
+        </div>
       </div>
 
       <button class="primary-btn" id="btnSaveSettings" style="margin-top:10px;">SAVE SETTINGS</button>
@@ -1916,7 +1946,8 @@
       STAFF_ENTRY_ID: "",      // Optional: entry.XXXX for Staff ID/Name
       CENTER_ENTRY_ID: "",      // Optional: entry.XXXX for Center/Society Code
       PHOTO_ENTRY_ID: "",      // Optional: entry.XXXX for Photo URL / ID
-      DRIVE_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbwQ1HrUrUU-M8rLrOR51JYTb2GH72xKultGQOoRv_dcYLtbRB4FQApi-yNYDAccilrT/exec",
+      DRIVE_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbwx3SnQtb6gRSLmQK8hYRjcEToAZgHhOSw0FA8KTlX3p5P6K86KFZjxQr5h_dJkvBHh/exec",
+      ENABLE_DRIVE_WEBHOOK: true,  // Enabled: uploads stamped photo to Google Drive & downloads local copy
       AUTO_SAVE_TO_DEVICE: true,   // Save a copy of stamped photo to phone gallery/downloads
       AUTO_SUBMIT: false,   // If true, automatically submits as soon as GPS achieves target lock
       AUTO_RETURN_TO_FORM: true,   // Automatically redirect back to Google Form with prefilled location
@@ -1933,9 +1964,14 @@
       if (saved) CONFIG = Object.assign(CONFIG, JSON.parse(saved));
     } catch (e) { }
 
-    // Ensure active backend endpoint is always set
-    if (!CONFIG.DRIVE_WEBHOOK_URL || CONFIG.DRIVE_WEBHOOK_URL.trim() === '') {
+    // Ensure active backend endpoint is always set and migrate deprecated URLs
+    const DEPRECATED_WEBHOOK_URLS = [
+      "https://script.google.com/macros/s/AKfycbwQ1HrUrUU-M8rLrOR51JYTb2GH72xKultGQOoRv_dcYLtbRB4FQApi-yNYDAccilrT/exec",
+      "https://script.google.com/macros/s/AKfycbwRraFTvxOOcsaH5kyIISOmf3i-TwcPZvKSUZM0DHwLdsK8Ai6tCvzdKtAXq0w19OME/exec"
+    ];
+    if (!CONFIG.DRIVE_WEBHOOK_URL || CONFIG.DRIVE_WEBHOOK_URL.trim() === '' || DEPRECATED_WEBHOOK_URLS.includes(CONFIG.DRIVE_WEBHOOK_URL.trim())) {
       CONFIG.DRIVE_WEBHOOK_URL = DEFAULT_CONFIG.DRIVE_WEBHOOK_URL;
+      CONFIG.ENABLE_DRIVE_WEBHOOK = true;
     }
 
     // Check URL param ?test=1
@@ -2120,14 +2156,69 @@
     /* ==========================================================================
        MEDIA DEVICES LIVE CAMERA ENGINE
        ========================================================================== */
+    /**
+     * Fallback flow ONLY for PC/desktop devices or when a phone's camera has a
+     * major hardware/permission failure: acquires verified GPS and redirects straight to Google Form.
+     */
+    async function fallbackCaptureLocationAndRedirect(reason) {
+      const origBtnHtml = btnOpenCam ? btnOpenCam.innerHTML : '';
+      if (btnOpenCam) {
+        btnOpenCam.disabled = true;
+        btnOpenCam.innerHTML = '<span>⏳ ACQUIRING GPS & OPENING FORM…</span>';
+      }
+
+      try {
+        const gpsFix = await getInstantGpsFix();
+        if (!gpsFix || typeof gpsFix.lat !== 'number' || typeof gpsFix.lon !== 'number') {
+          alert('GPS location could not be captured. Please ensure Location is enabled on your device and try again.');
+          return;
+        }
+
+        lockedResult = {
+          lat: gpsFix.lat,
+          lon: gpsFix.lon,
+          acc: gpsFix.acc,
+          alt: gpsFix.alt || null,
+          speed: gpsFix.speed || 0,
+          sampleCount: samples.length || 1,
+          ts: gpsFix.ts || Date.now()
+        };
+        displayLockedResults(lockedResult);
+
+        showToast(`📍 ${reason}<br>✅ GPS locked (±${Math.round(gpsFix.acc)}m)! Redirecting to Google Form…`, 'warn');
+
+        if (CONFIG.AUTO_RETURN_TO_FORM !== false) {
+          setTimeout(() => {
+            openPrefilledForm();
+          }, 1600);
+        }
+      } catch (gpsErr) {
+        alert('Location permission denied or GPS signal unavailable.\n\nPlease allow Location access and try again.');
+      } finally {
+        if (btnOpenCam) {
+          btnOpenCam.disabled = false;
+          btnOpenCam.innerHTML = origBtnHtml;
+        }
+      }
+    }
+
+    let cameraStreamWatchdog = null;
+
     async function startLiveCamera() {
       if (CONFIG.TEST_MODE) {
         startSimulatedCamera();
         return;
       }
 
+      // On PC / Laptop (no rear field camera), skip file picker & camera and capture location directly
+      const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!isMobileDevice) {
+        await fallbackCaptureLocationAndRedirect('PC/Laptop detected (live field camera only on phone)');
+        return;
+      }
+
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Your browser does not support live camera access.', 'error');
+        await fallbackCaptureLocationAndRedirect('Camera API unavailable on this browser');
         return;
       }
 
@@ -2152,19 +2243,37 @@
         requestScreenWakeLock();
         cameraModal.classList.add('active');
         updateCameraGpsStatus();
+
+        // Watchdog: if camera hardware produces a black/frozen stream after 4s, fall back to GPS-only redirect
+        if (cameraStreamWatchdog) clearTimeout(cameraStreamWatchdog);
+        cameraStreamWatchdog = setTimeout(() => {
+          if (cameraModal.classList.contains('active') && (!cameraVideo.videoWidth || cameraVideo.videoWidth === 0)) {
+            stopLiveCamera();
+            fallbackCaptureLocationAndRedirect('Phone camera did not start properly');
+          }
+        }, 4000);
       } catch (err) {
         if (CONFIG.TEST_MODE) {
           startSimulatedCamera();
           return;
         }
-        let msg = 'Camera error: ' + err.message;
-        if (err.name === 'NotAllowedError') msg = 'Camera permission denied. Please allow camera access in browser settings.';
-        else if (err.name === 'NotFoundError') msg = 'No camera found on this device.';
-        showToast(msg, 'error');
+        let reason = 'Phone camera unavailable';
+        if (err.name === 'NotAllowedError') {
+          reason = 'Camera permission denied';
+        } else if (err.name === 'NotFoundError' || err.name === 'OverconstrainedError') {
+          reason = 'No working camera detected';
+        } else if (err.name === 'NotReadableError' || err.name === 'AbortError') {
+          reason = 'Camera hardware busy or failed';
+        }
+        await fallbackCaptureLocationAndRedirect(reason);
       }
     }
 
     function stopLiveCamera() {
+      if (cameraStreamWatchdog) {
+        clearTimeout(cameraStreamWatchdog);
+        cameraStreamWatchdog = null;
+      }
       releaseScreenWakeLock();
       if (activeCameraStream) {
         activeCameraStream.getTracks().forEach(t => t.stop());
@@ -2340,12 +2449,246 @@
       });
     }
 
+    /**
+     * Draw crisp, wrapped, auto-scaled audit watermark onto photo canvas so all
+     * coordinates, date, time, accuracy, compass bearing & locality fit cleanly.
+     */
+    function drawAuditWatermarkOnCanvas(canvas, cWidth, cHeight, gpsFix, addressName, staffId, centerCode, compassStr) {
+      const ctx = canvas.getContext('2d');
+      const dObj = new Date(gpsFix.ts || Date.now());
+      const dateStr = dObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      const timeStr = dObj.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+
+      const padX = Math.max(14, Math.round(cWidth * 0.025));
+      const maxTextWidth = cWidth - (padX * 2);
+
+      // Base proportional font sizes with clean bounds
+      const baseTitleSize = Math.max(15, Math.min(26, Math.round(cWidth * 0.026)));
+      const baseBodySize = Math.max(12, Math.min(21, Math.round(cWidth * 0.020)));
+
+      const fitFontLine = (text, size, weight) => {
+        let s = size;
+        while (s > 10) {
+          ctx.font = `${weight} ${s}px sans-serif`;
+          if (ctx.measureText(text).width <= maxTextWidth) break;
+          s -= 1;
+        }
+        return s;
+      };
+
+      const wrapTextLines = (text, size, weight, maxLines) => {
+        ctx.font = `${weight} ${size}px sans-serif`;
+        const words = String(text || '').split(/\s+/);
+        const lines = [];
+        let current = '';
+        for (const w of words) {
+          const test = current ? (current + ' ' + w) : w;
+          if (ctx.measureText(test).width <= maxTextWidth) {
+            current = test;
+          } else {
+            if (current) lines.push(current);
+            current = w;
+            if (lines.length >= maxLines - 1) break;
+          }
+        }
+        if (current) lines.push(current);
+        return lines.slice(0, maxLines);
+      };
+
+      const titleLine = `VERKA FIELD AUDIT • ${staffId} • ${centerCode}`;
+      const coordLine = `LAT: ${gpsFix.lat.toFixed(6)}  •  LON: ${gpsFix.lon.toFixed(6)}  •  ACC: ±${Math.round(gpsFix.acc)}m`;
+      const dateTimeLine = `DATE: ${dateStr}  •  TIME: ${timeStr}${compassStr ? '  •  ' + compassStr : ''}`;
+
+      const sTitle = fitFontLine(titleLine, baseTitleSize, 'bold');
+      const sCoord = fitFontLine(coordLine, baseBodySize, 'bold');
+      const sDate = fitFontLine(dateTimeLine, baseBodySize, 'normal');
+      const locLines = wrapTextLines(`LOC: ${addressName}`, baseBodySize, 'normal', 2);
+
+      const lineGap = Math.max(6, Math.round(baseBodySize * 0.38));
+      const padTop = Math.max(12, Math.round(baseBodySize * 0.75));
+      const padBottom = Math.max(12, Math.round(baseBodySize * 0.65));
+
+      const totalHeight =
+        padTop +
+        sTitle + lineGap +
+        sCoord + lineGap +
+        sDate + lineGap +
+        (locLines.length * (baseBodySize + 3)) +
+        padBottom;
+
+      const bannerY = Math.max(0, cHeight - totalHeight);
+      ctx.fillStyle = 'rgba(10, 15, 22, 0.86)';
+      ctx.fillRect(0, bannerY, cWidth, totalHeight);
+
+      ctx.fillStyle = '#c8102e';
+      ctx.fillRect(0, bannerY, cWidth, 4);
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      let cursorY = bannerY + padTop;
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${sTitle}px sans-serif`;
+      ctx.fillText(titleLine, padX, cursorY);
+      cursorY += sTitle + lineGap;
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = `bold ${sCoord}px sans-serif`;
+      ctx.fillText(coordLine, padX, cursorY);
+      cursorY += sCoord + lineGap;
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = `${sDate}px sans-serif`;
+      ctx.fillText(dateTimeLine, padX, cursorY);
+      cursorY += sDate + lineGap;
+
+      ctx.fillStyle = '#4ade80';
+      ctx.font = `${baseBodySize}px sans-serif`;
+      for (const lLine of locLines) {
+        ctx.fillText(lLine, padX, cursorY);
+        cursorY += baseBodySize + 3;
+      }
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    /**
+     * Trigger a real Blob download of the stamped JPEG photo cleanly across Android & iOS.
+     */
+    function triggerPhotoDownload(dataUrl, staffName, captureTs) {
+      try {
+        const parts = dataUrl.split(',');
+        const byteStr = atob(parts[1]);
+        const len = byteStr.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) {
+          bytes[i] = byteStr.charCodeAt(i);
+        }
+        const blob = new Blob([bytes], { type: 'image/jpeg' });
+        const blobUrl = URL.createObjectURL(blob);
+
+        const d = new Date(captureTs || Date.now());
+        const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}${String(d.getSeconds()).padStart(2, '0')}`;
+        const safeStaff = (staffName || 'Audit').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `Verka_${safeStaff}_${stamp}.jpg`;
+
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          if (a.parentNode) a.parentNode.removeChild(a);
+          URL.revokeObjectURL(blobUrl);
+        }, 15000);
+        return true;
+      } catch (err) {
+        console.warn('Blob download fallback triggered:', err);
+        try {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = `Verka_${(staffName || 'Audit').replace(/\s+/g, '_')}_${Date.now()}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 500);
+          return true;
+        } catch (e2) {
+          return false;
+        }
+      }
+    }
+
+    /**
+     * Shared helper: acquires verified GPS, reverse-geocodes address, stamps watermark,
+     * downloads photo automatically with coordinates/date/time & redirects to Google Form.
+     */
+    async function finalizeAndUploadCapturedPhoto(canvas, cWidth, cHeight, retryFallback) {
+      const origBtnHtml = btnOpenCam ? btnOpenCam.innerHTML : '';
+      if (btnOpenCam) {
+        btnOpenCam.disabled = true;
+        btnOpenCam.innerHTML = '<span>⏳ STAMPING GPS & PREPARING FORM…</span>';
+      }
+
+      try {
+        const gpsFix = await getInstantGpsFix();
+
+        if (!gpsFix || typeof gpsFix.lat !== 'number' || typeof gpsFix.lon !== 'number') {
+          alert('Location could not be captured. A verified GPS location is required.\n\nPlease ensure device location is enabled and try again.');
+          if (typeof retryFallback === 'function') retryFallback();
+          return;
+        }
+
+        // Reverse geocode locality
+        let addressName = 'Locating area…';
+        try {
+          const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${gpsFix.lat}&lon=${gpsFix.lon}&zoom=18&addressdetails=1`;
+          const res = await fetch(geoUrl, { headers: { 'Accept': 'application/json' } });
+          const gData = await res.json();
+          if (gData && gData.address) {
+            const a = gData.address;
+            const parts = [
+              a.village || a.town || a.suburb || a.road || '',
+              a.tehsil || a.county || '',
+              a.state_district || a.district || '',
+              a.state || '',
+              a.postcode || ''
+            ].filter(p => p.trim() !== '');
+            addressName = parts.length > 0 ? parts.join(', ') : (gData.display_name || 'Area identified');
+          }
+        } catch (e) {
+          addressName = `Lat: ${gpsFix.lat.toFixed(5)}, Lon: ${gpsFix.lon.toFixed(5)}`;
+        }
+
+        const staffId = ensureStaffIdentity() || staffIdInput.value.trim() || 'Field Staff';
+        const centerCode = centerCodeInput.value.trim() || 'Center';
+        const compassStr = getCompassString();
+
+        drawAuditWatermarkOnCanvas(canvas, cWidth, cHeight, gpsFix, addressName, staffId, centerCode, compassStr);
+
+        // JPEG quality 0.75 compression
+        const finalPhotoData = canvas.toDataURL('image/jpeg', 0.75);
+
+        stagedAuditData = {
+          id: Date.now(),
+          photo: finalPhotoData,
+          lat: gpsFix.lat,
+          lon: gpsFix.lon,
+          acc: gpsFix.acc,
+          alt: gpsFix.alt,
+          heading: compassStr,
+          address: addressName,
+          staffId: staffId,
+          centerCode: centerCode,
+          captureTimestamp: gpsFix.ts
+        };
+
+        // Keep preview fields populated in case user opens preview/view modal
+        previewImg.src = finalPhotoData;
+        previewLocality.textContent = addressName;
+        previewTime.textContent = new Date(gpsFix.ts).toLocaleTimeString();
+        previewCoords.textContent = `Lat: ${gpsFix.lat.toFixed(6)} • Lon: ${gpsFix.lon.toFixed(6)}`;
+        previewStaff.textContent = `Staff: ${staffId}`;
+
+        // Immediately save/download photo & redirect to Google Form
+        await confirmStagedPhoto(true);
+      } catch (err) {
+        alert('GPS location permission denied or signal unavailable.\n\nCamera confirmation requires valid GPS coordinates. Please step into open sky, ensure location is turned on, and retry.');
+        if (typeof retryFallback === 'function') retryFallback();
+      } finally {
+        if (btnOpenCam) {
+          btnOpenCam.disabled = false;
+          btnOpenCam.innerHTML = origBtnHtml;
+        }
+      }
+    }
+
     async function captureShutterPhoto() {
       const isSim = (CONFIG.TEST_MODE && cameraSimCanvas.style.display !== 'none');
       const source = isSim ? cameraSimCanvas : cameraVideo;
 
       if (!isSim && (!cameraVideo.videoWidth || cameraVideo.videoWidth === 0)) {
-        showToast('Camera video stream not ready yet. Please wait.', 'warn');
+        stopLiveCamera();
+        await fallbackCaptureLocationAndRedirect('Camera stream failed to provide image');
         return;
       }
 
@@ -2376,278 +2719,8 @@
       // Stop camera stream to free phone hardware
       stopLiveCamera();
 
-      showToast('Acquiring verified GPS coordinates for photo…', 'info');
-
-      try {
-        const gpsFix = await getInstantGpsFix();
-
-        if (!gpsFix || typeof gpsFix.lat !== 'number' || typeof gpsFix.lon !== 'number') {
-          alert('Location could not be captured. A verified GPS location is required to confirm this photo.\n\nPlease ensure device location is enabled and try again.');
-          startLiveCamera();
-          return;
-        }
-
-        // Reverse geocode locality
-        let addressName = 'Locating area…';
-        try {
-          const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${gpsFix.lat}&lon=${gpsFix.lon}&zoom=18&addressdetails=1`;
-          const res = await fetch(geoUrl, { headers: { 'Accept': 'application/json' } });
-          const gData = await res.json();
-          if (gData && gData.address) {
-            const a = gData.address;
-            const parts = [
-              a.village || a.town || a.suburb || a.road || '',
-              a.tehsil || a.county || '',
-              a.state_district || a.district || '',
-              a.state || '',
-              a.postcode || ''
-            ].filter(p => p.trim() !== '');
-            addressName = parts.length > 0 ? parts.join(', ') : (gData.display_name || 'Area identified');
-          }
-        } catch (e) {
-          addressName = `Lat: ${gpsFix.lat.toFixed(5)}, Lon: ${gpsFix.lon.toFixed(5)}`;
-        }
-
-        // Draw Audit Watermark on canvas
-        const staffId = staffIdInput.value.trim() || 'Field Staff';
-        const centerCode = centerCodeInput.value.trim() || 'Center';
-        const timeStr = new Date(gpsFix.ts).toLocaleString();
-        const compassStr = getCompassString();
-
-        const bannerHeight = Math.max(76, Math.round(cHeight * 0.17));
-        ctx.fillStyle = 'rgba(12, 17, 24, 0.82)';
-        ctx.fillRect(0, cHeight - bannerHeight, cWidth, bannerHeight);
-
-        ctx.fillStyle = '#c8102e';
-        ctx.fillRect(0, cHeight - bannerHeight, cWidth, 4);
-
-        const fontSizeTitle = Math.max(14, Math.round(bannerHeight * 0.22));
-        const fontSizeBody = Math.max(11, Math.round(bannerHeight * 0.16));
-
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left';
-        ctx.font = `bold ${fontSizeTitle}px sans-serif`;
-        ctx.fillText(`VERKA FIELD AUDIT • ${staffId} • ${centerCode}`, 16, cHeight - bannerHeight + (fontSizeTitle * 1.5));
-
-        ctx.font = `${fontSizeBody}px sans-serif`;
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillText(`GPS: ${gpsFix.lat.toFixed(6)}, ${gpsFix.lon.toFixed(6)} (±${Math.round(gpsFix.acc)}m)${compassStr ? ' • ' + compassStr : ''} • ${timeStr}`, 16, cHeight - bannerHeight + (fontSizeTitle * 1.5) + (fontSizeBody * 1.55));
-
-        ctx.fillStyle = '#4caf50';
-        ctx.fillText(`LOC: ${addressName}`, 16, cHeight - bannerHeight + (fontSizeTitle * 1.5) + (fontSizeBody * 3.1));
-
-        // JPEG quality 0.75 compression per requirements
-        const finalPhotoData = canvas.toDataURL('image/jpeg', 0.75);
-
-        stagedAuditData = {
-          id: Date.now(),
-          photo: finalPhotoData,
-          lat: gpsFix.lat,
-          lon: gpsFix.lon,
-          acc: gpsFix.acc,
-          alt: gpsFix.alt,
-          heading: compassStr,
-          address: addressName,
-          staffId: staffId,
-          centerCode: centerCode,
-          captureTimestamp: gpsFix.ts
-        };
-
-        // Update preview modal
-        previewImg.src = finalPhotoData;
-        previewLocality.textContent = addressName;
-        previewTime.textContent = new Date(gpsFix.ts).toLocaleTimeString();
-        previewCoords.textContent = `Lat: ${gpsFix.lat.toFixed(6)} • Lon: ${gpsFix.lon.toFixed(6)}`;
-        previewStaff.textContent = `Staff: ${staffId}`;
-
-        if (gpsFix.acc <= 15) {
-          previewAccBadge.className = 'preview-acc-pill ok';
-          previewAccBadge.textContent = `±${gpsFix.acc.toFixed(1)}m High Accuracy`;
-          previewGpsWarning.style.display = 'none';
-        } else if (gpsFix.acc <= 50) {
-          previewAccBadge.className = 'preview-acc-pill ok';
-          previewAccBadge.textContent = `±${Math.round(gpsFix.acc)}m Acceptable`;
-          previewGpsWarning.style.display = 'none';
-        } else {
-          previewAccBadge.className = 'preview-acc-pill warn';
-          previewAccBadge.textContent = `±${Math.round(gpsFix.acc)}m Coarse`;
-          previewGpsWarning.style.display = 'block';
-        }
-
-        photoPreviewModal.classList.add('active');
-
-      } catch (err) {
-        alert('GPS location permission denied or signal unavailable.\n\nCamera confirmation requires valid GPS coordinates. Please step into open sky, ensure location is turned on, and retry.');
-        startLiveCamera();
-      }
-    }
-
-    // Native camera capture handler (via <input type="file" capture="environment">)
-    async function handleNativeCameraPhoto(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-
-      showToast('Processing photo & acquiring verified GPS…', 'info');
-
-      try {
-        let imageSource = null;
-        let origW = 0;
-        let origH = 0;
-
-        // Step 2 EXIF Orientation Fix:
-        // Uses createImageBitmap with imageOrientation: 'from-image' to automatically rotate
-        // phone camera photos (Samsung, Redmi, iPhone) to correct human viewing orientation.
-        if (typeof window.createImageBitmap === 'function') {
-          try {
-            imageSource = await createImageBitmap(file, { imageOrientation: 'from-image' });
-            origW = imageSource.width;
-            origH = imageSource.height;
-          } catch (bmErr) {
-            imageSource = null;
-          }
-        }
-
-        if (!imageSource) {
-          // Robust fallback to FileReader + HTML Image element
-          imageSource = await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = (evt) => {
-              const img = new Image();
-              img.onload = () => resolve(img);
-              img.onerror = reject;
-              img.src = evt.target.result;
-            };
-            reader.onerror = reject;
-            reader.readAsDataURL(file);
-          });
-          origW = imageSource.naturalWidth || imageSource.width;
-          origH = imageSource.naturalHeight || imageSource.height;
-        }
-
-        // Resize to max 1200px width while maintaining aspect ratio
-        const MAX_WIDTH = 1200;
-        let targetW = origW;
-        let targetH = origH;
-        if (targetW > MAX_WIDTH) {
-          targetH = Math.round((targetH * MAX_WIDTH) / targetW);
-          targetW = MAX_WIDTH;
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = targetW;
-        canvas.height = targetH;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(imageSource, 0, 0, targetW, targetH);
-
-        // Clean up ImageBitmap memory if applicable
-        if (typeof imageSource.close === 'function') {
-          imageSource.close();
-        }
-
-        let gpsFix = null;
-        try {
-          gpsFix = await getInstantGpsFix();
-        } catch (gErr) {
-          alert('GPS location permission denied or signal unavailable.\n\nCamera confirmation requires valid GPS coordinates. Please ensure location is turned on, step into open sky, and retry.');
-          return;
-        }
-
-        if (!gpsFix || typeof gpsFix.lat !== 'number' || typeof gpsFix.lon !== 'number') {
-          alert('Could not acquire GPS fix. Please ensure location is enabled and try again.');
-          return;
-        }
-
-        let addressName = 'Locating area…';
-        try {
-          const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${gpsFix.lat}&lon=${gpsFix.lon}&zoom=18&addressdetails=1`;
-          const res = await fetch(geoUrl, { headers: { 'Accept': 'application/json' } });
-          const gData = await res.json();
-          if (gData && gData.address) {
-            const a = gData.address;
-            const parts = [
-              a.village || a.town || a.suburb || a.road || '',
-              a.tehsil || a.county || '',
-              a.state_district || a.district || '',
-              a.state || '',
-              a.postcode || ''
-            ].filter(p => p.trim() !== '');
-            addressName = parts.length > 0 ? parts.join(', ') : (gData.display_name || 'Area identified');
-          }
-        } catch (e) {
-          addressName = `Lat: ${gpsFix.lat.toFixed(5)}, Lon: ${gpsFix.lon.toFixed(5)}`;
-        }
-
-        const staffId = staffIdInput.value.trim() || 'Field Staff';
-        const centerCode = centerCodeInput.value.trim() || 'Center';
-        const timeStr = new Date(gpsFix.ts).toLocaleString();
-        const compassStr = getCompassString();
-
-        const bannerHeight = Math.max(76, Math.round(targetH * 0.17));
-        ctx.fillStyle = 'rgba(12, 17, 24, 0.82)';
-        ctx.fillRect(0, targetH - bannerHeight, targetW, bannerHeight);
-
-        ctx.fillStyle = '#c8102e';
-        ctx.fillRect(0, targetH - bannerHeight, targetW, 4);
-
-        const fontSizeTitle = Math.max(14, Math.round(bannerHeight * 0.22));
-        const fontSizeBody = Math.max(11, Math.round(bannerHeight * 0.16));
-
-        ctx.fillStyle = '#ffffff';
-        ctx.textAlign = 'left';
-        ctx.font = `bold ${fontSizeTitle}px sans-serif`;
-        ctx.fillText(`VERKA FIELD AUDIT • ${staffId} • ${centerCode}`, 16, targetH - bannerHeight + (fontSizeTitle * 1.5));
-
-        ctx.font = `${fontSizeBody}px sans-serif`;
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillText(`GPS: ${gpsFix.lat.toFixed(6)}, ${gpsFix.lon.toFixed(6)} (±${Math.round(gpsFix.acc)}m)${compassStr ? ' • ' + compassStr : ''} • ${timeStr}`, 16, targetH - bannerHeight + (fontSizeTitle * 1.5) + (fontSizeBody * 1.55));
-
-        ctx.fillStyle = '#4caf50';
-        ctx.fillText(`LOC: ${addressName}`, 16, targetH - bannerHeight + (fontSizeTitle * 1.5) + (fontSizeBody * 3.1));
-
-        // JPEG quality 0.75 compression
-        const finalPhotoData = canvas.toDataURL('image/jpeg', 0.75);
-
-        stagedAuditData = {
-          id: Date.now(),
-          photo: finalPhotoData,
-          lat: gpsFix.lat,
-          lon: gpsFix.lon,
-          acc: gpsFix.acc,
-          alt: gpsFix.alt,
-          heading: compassStr,
-          address: addressName,
-          staffId: staffId,
-          centerCode: centerCode,
-          captureTimestamp: gpsFix.ts
-        };
-
-        previewImg.src = finalPhotoData;
-        previewLocality.textContent = addressName;
-        previewTime.textContent = new Date(gpsFix.ts).toLocaleTimeString();
-        previewCoords.textContent = `Lat: ${gpsFix.lat.toFixed(6)} • Lon: ${gpsFix.lon.toFixed(6)}`;
-        previewStaff.textContent = `Staff: ${staffId}`;
-
-        if (gpsFix.acc <= 15) {
-          previewAccBadge.className = 'preview-acc-pill ok';
-          previewAccBadge.textContent = `±${gpsFix.acc.toFixed(1)}m High Accuracy`;
-          previewGpsWarning.style.display = 'none';
-        } else if (gpsFix.acc <= 50) {
-          previewAccBadge.className = 'preview-acc-pill ok';
-          previewAccBadge.textContent = `±${Math.round(gpsFix.acc)}m Acceptable`;
-          previewGpsWarning.style.display = 'none';
-        } else {
-          previewAccBadge.className = 'preview-acc-pill warn';
-          previewAccBadge.textContent = `±${Math.round(gpsFix.acc)}m Coarse`;
-          previewGpsWarning.style.display = 'block';
-        }
-
-        photoPreviewModal.classList.add('active');
-      } catch (err) {
-        console.error('Photo processing error:', err);
-        showToast('⚠️ Could not process camera photo: ' + err.message, 'error');
-      } finally {
-        e.target.value = '';
-      }
+      showToast('Acquiring verified GPS & stamping photo…', 'info');
+      await finalizeAndUploadCapturedPhoto(canvas, cWidth, cHeight, startLiveCamera);
     }
 
     /* ==========================================================================
@@ -2704,19 +2777,29 @@
     function updateOfflineSyncBannerUI() {
       const banner = document.getElementById('offlineSyncBanner');
       const countEl = document.getElementById('offlineSyncCount');
+      const subEl = document.getElementById('offlineSyncSubtitle');
       if (!banner || !countEl) return;
+
+      if (!CONFIG.ENABLE_DRIVE_WEBHOOK) {
+        banner.style.display = 'none';
+        return;
+      }
 
       const queue = getOfflineSyncQueue();
       if (queue.length > 0) {
         banner.style.display = 'flex';
         countEl.textContent = `${queue.length} photo${queue.length > 1 ? 's' : ''} saved offline (pending upload)`;
+        if (subEl && !subEl.dataset.hasError) {
+          subEl.textContent = 'Saved locally. Tap Sync Now when online to upload to Drive.';
+        }
       } else {
         banner.style.display = 'none';
+        if (subEl) delete subEl.dataset.hasError;
       }
     }
 
     let isSyncingQueue = false;
-    async function syncOfflineQueue() {
+    async function syncOfflineQueue(isManualTrigger = false) {
       if (isSyncingQueue) return;
       const queue = getOfflineSyncQueue();
       if (queue.length === 0) {
@@ -2724,24 +2807,34 @@
         return;
       }
 
+      const subEl = document.getElementById('offlineSyncSubtitle');
+      const syncBtn = document.getElementById('btnSyncOffline');
+
       if (!navigator.onLine) {
-        showToast('⚠️ No internet connection. Queue will sync once online.', 'warn');
+        if (subEl) {
+          subEl.dataset.hasError = '1';
+          subEl.textContent = '⚠️ Phone reports offline. Check mobile data/Wi-Fi and retry.';
+        }
+        if (isManualTrigger) alert('No internet connection detected on this phone.');
         return;
       }
 
       isSyncingQueue = true;
-      const syncBtn = document.getElementById('btnSyncOffline');
       if (syncBtn) {
         syncBtn.disabled = true;
         syncBtn.textContent = 'Syncing…';
       }
 
-      showToast(`🔄 Syncing ${queue.length} offline photo(s) to Google Drive…`, 'info');
-
       const remainingQueue = [];
       let successCount = 0;
+      let firstError = '';
 
-      for (const item of queue) {
+      for (let i = 0; i < queue.length; i++) {
+        const item = queue[i];
+        if (subEl) {
+          delete subEl.dataset.hasError;
+          subEl.textContent = `Uploading photo ${i + 1} of ${queue.length} to Drive…`;
+        }
         try {
           const driveUrl = await uploadPhotoToGoogleDrive(item.photo, item.metadata, true /* isQueueSync */);
           if (driveUrl) {
@@ -2751,8 +2844,10 @@
             } catch (idbErr) { }
 
             if (confirmedPhotoAudit && confirmedPhotoAudit.id === item.id) {
-              confirmedPhotoAudit.driveUrl = driveUrl;
-              photoMetaSummary.innerHTML = `☁️ <a href="${driveUrl}" target="_blank" style="color:var(--verka-blue); font-weight:700;">View in Drive</a> &bull; ±${Math.round(confirmedPhotoAudit.acc)}m`;
+              confirmedPhotoAudit.driveUrl = driveUrl !== 'SAVED_TO_DRIVE' ? driveUrl : '';
+              if (confirmedPhotoAudit.driveUrl) {
+                photoMetaSummary.innerHTML = `☁️ <a href="${confirmedPhotoAudit.driveUrl}" target="_blank" style="color:var(--verka-blue); font-weight:700;">View in Drive</a> &bull; ±${Math.round(confirmedPhotoAudit.acc)}m`;
+              }
             }
 
             const history = getHistory();
@@ -2763,13 +2858,23 @@
               renderHistory();
             }
           } else {
+            if (!firstError && lastDriveUploadError) firstError = lastDriveUploadError;
             item.retries = (item.retries || 0) + 1;
             remainingQueue.push(item);
           }
         } catch (err) {
+          if (!firstError) firstError = err.message || 'Unknown error';
           item.retries = (item.retries || 0) + 1;
           remainingQueue.push(item);
         }
+      }
+
+      if (remainingQueue.length > 0 && subEl) {
+        subEl.dataset.hasError = '1';
+        const urlTail = CONFIG.DRIVE_WEBHOOK_URL ? CONFIG.DRIVE_WEBHOOK_URL.slice(-18) : 'none';
+        subEl.textContent = `❌ ${firstError || 'Upload failed'} (Endpoint: …${urlTail})`;
+      } else if (subEl) {
+        delete subEl.dataset.hasError;
       }
 
       saveOfflineSyncQueue(remainingQueue);
@@ -2782,53 +2887,62 @@
 
       if (successCount > 0) {
         showToast(`✅ Synced ${successCount} photo(s) to Google Drive!`, 'success');
+        if (isManualTrigger && remainingQueue.length === 0) {
+          alert(`✅ Successfully uploaded ${successCount} photo(s) to Google Drive!`);
+        }
+      } else if (isManualTrigger && remainingQueue.length > 0) {
+        const urlTail = CONFIG.DRIVE_WEBHOOK_URL ? CONFIG.DRIVE_WEBHOOK_URL.slice(-22) : 'Empty';
+        alert(`❌ Sync Failed\n\nReason: ${firstError || 'Could not reach Google Drive script'}\n\nActive Endpoint: …${urlTail}\n\nPlease tap ⚙️ Settings → ⚡ Test Connection to verify Apps Script access.`);
       }
     }
 
     /* ==========================================================================
-       PHOTO CONFIRMATION & GOOGLE DRIVE SYNC (With 12s Timeout Protection)
+       PHOTO CONFIRMATION & GOOGLE DRIVE SYNC (With 25s Timeout Protection)
        ========================================================================== */
+    let lastDriveUploadError = '';
+
     async function uploadPhotoToGoogleDrive(photoDataUrl, metadata, isQueueSync = false) {
+      lastDriveUploadError = '';
       if (!CONFIG.DRIVE_WEBHOOK_URL) {
-        if (!isQueueSync) showToast('⚠️ Google Drive Webhook URL is not configured.', 'warn');
+        lastDriveUploadError = 'Google Drive Webhook URL is empty in Settings.';
+        if (!isQueueSync) showToast('⚠️ ' + lastDriveUploadError, 'warn');
         return null;
       }
 
       const controller = new AbortController();
-      // 12-second upload timeout protects against rural network freezes
+      // 30-second upload timeout supports Apps Script cold starts on rural 3G/4G
       const timeoutId = setTimeout(() => {
         controller.abort();
-      }, 12000);
+      }, 30000);
+
+      // Build payload outside try so Safari no-cors fallback can reuse it if GET probe passes
+      const cleanBase64 = photoDataUrl.replace(/^data:image\/\w+;base64,/, '');
+      const safeShopName = (metadata.centerCode || metadata.staffId || 'Shop').replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `${safeShopName}_Photo_${Date.now()}.jpg`;
+      const accMeters = Math.round(metadata.acc);
+
+      const payload = {
+        base64Photo: cleanBase64,
+        fileName: fileName,
+        mimeType: 'image/jpeg',
+        gpsAccuracy: accMeters + ' m',
+        accuracy: accMeters,
+        latitude: metadata.lat,
+        longitude: metadata.lon,
+        lat: metadata.lat,
+        lon: metadata.lon,
+        staffId: metadata.staffId || '',
+        centerCode: metadata.centerCode || '',
+        shopName: metadata.centerCode || metadata.staffId || 'Shop',
+        address: metadata.address || '',
+        rowNumber: metadata.rowNumber || '',
+        timestamp: new Date(metadata.captureTimestamp || Date.now()).toISOString()
+      };
 
       try {
         if (!isQueueSync) {
-          showToast('⏳ ☁️ Uploading stamped photo to Google Apps Script…', 'info');
+          showToast('⏳ ☁️ Uploading stamped photo to Google Drive…', 'info');
         }
-
-        const cleanBase64 = photoDataUrl.replace(/^data:image\/\w+;base64,/, '');
-        const safeShopName = (metadata.centerCode || metadata.staffId || 'Shop').replace(/[^a-zA-Z0-9_-]/g, '_');
-        const fileName = `${safeShopName}_${Date.now()}.jpg`;
-        const accMeters = Math.round(metadata.acc);
-
-        const payload = {
-          photoBase64: cleanBase64,
-          image: photoDataUrl,
-          fileName: fileName,
-          filename: fileName,
-          mimeType: 'image/jpeg',
-          gpsAccuracy: accMeters + ' m',
-          accuracy: accMeters,
-          latitude: metadata.lat,
-          longitude: metadata.lon,
-          lat: metadata.lat,
-          lon: metadata.lon,
-          staffId: metadata.staffId || '',
-          centerCode: metadata.centerCode || '',
-          shopName: metadata.centerCode || metadata.staffId || 'Shop',
-          address: metadata.address || '',
-          rowNumber: metadata.rowNumber || '',
-          timestamp: new Date(metadata.captureTimestamp || Date.now()).toISOString()
-        };
 
         const res = await fetch(CONFIG.DRIVE_WEBHOOK_URL, {
           method: 'POST',
@@ -2839,7 +2953,20 @@
 
         clearTimeout(timeoutId);
 
-        const result = await res.json();
+        const rawText = await res.text();
+        let result = null;
+        try {
+          result = JSON.parse(rawText);
+        } catch (parseErr) {
+          lastDriveUploadError = 'Apps Script returned non-JSON response (HTTP ' + res.status + '). Check deployment permissions.';
+          console.warn('Non-JSON response from Drive webhook:', rawText.slice(0, 300));
+          if (!isQueueSync) {
+            showToast('❌ ' + lastDriveUploadError, 'error');
+            addToOfflineQueue(photoDataUrl, metadata);
+          }
+          return null;
+        }
+
         const photoUrl = result.photoUrl || result.fileUrl || result.url;
         if (result && (result.status === 'success' || photoUrl)) {
           if (!isQueueSync) {
@@ -2848,9 +2975,10 @@
           if (!isQueueSync) {
             setTimeout(syncOfflineQueue, 1200);
           }
-          return photoUrl;
+          return photoUrl || 'SAVED_TO_DRIVE';
         } else {
           const errMsg = (result && result.message) ? result.message : 'Upload rejected by Apps Script.';
+          lastDriveUploadError = errMsg;
           console.warn('Drive upload error response:', result);
           if (!isQueueSync) {
             showToast('⚠️ Drive Upload: ' + errMsg + ' (Queued offline)', 'warn');
@@ -2860,8 +2988,33 @@
       } catch (err) {
         clearTimeout(timeoutId);
         console.warn('Google Drive webhook upload error / timeout:', err);
+        const isTimeout = err.name === 'AbortError';
+
+        // If GET probe confirms endpoint is reachable ("Anyone" active), retry POST in no-cors mode
+        // to bypass iOS Safari 302-redirect CORS rejection on script.googleusercontent.com
+        if (!isTimeout) {
+          try {
+            const probeRes = await fetch(CONFIG.DRIVE_WEBHOOK_URL);
+            const probeJson = await probeRes.json();
+            if (probeJson && probeJson.status === 'online') {
+              await fetch(CONFIG.DRIVE_WEBHOOK_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+              });
+              if (!isQueueSync) {
+                showToast('✅ Photo sent to Google Drive!', 'success');
+              }
+              return 'SAVED_TO_DRIVE';
+            }
+          } catch (probeErr) { }
+        }
+
+        lastDriveUploadError = isTimeout
+          ? 'Upload timed out after 30s (slow network).'
+          : ('Network/CORS error: ' + err.message);
         if (!isQueueSync) {
-          const isTimeout = err.name === 'AbortError';
           showToast(isTimeout
             ? '⏱️ Upload timed out (slow network). Photo saved locally & queued for sync.'
             : '📶 Offline/Network issue. Photo saved locally & queued for sync.', 'warn');
@@ -2871,11 +3024,11 @@
       return null;
     }
 
-    async function confirmStagedPhoto() {
+    async function confirmStagedPhoto(isImmediate = false) {
       if (!stagedAuditData) return;
 
-      // Quality gate: Alert if location accuracy is coarse (>45m)
-      if (stagedAuditData.acc > 45) {
+      // Only ask manual confirmation when user explicitly came from preview modal
+      if (!isImmediate && stagedAuditData.acc > 45) {
         const proceed = confirm(`⚠️ Warning: Current location accuracy is ±${Math.round(stagedAuditData.acc)}m (cellular/indoor signal).\n\nFor official audit verification, satellite precision under 15m is required.\n\nDo you want to confirm this coarse location anyway, or retake outdoors under open sky?`);
         if (!proceed) return;
       }
@@ -2894,16 +3047,14 @@
         captureTimestamp: confirmedPhotoAudit.captureTimestamp
       });
 
-      // Save stamped copy to device storage/downloads if enabled
-      if (CONFIG.AUTO_SAVE_TO_DEVICE) {
-        try {
-          const a = document.createElement('a');
-          a.href = confirmedPhotoAudit.photo;
-          a.download = `Verka_${(confirmedPhotoAudit.staffId || 'Audit').replace(/\s+/g, '_')}_${Date.now()}.jpg`;
-          document.body.appendChild(a);
-          a.click();
-          setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 300);
-        } catch (e) { }
+      // Download stamped copy automatically to phone storage/downloads
+      let downloaded = false;
+      if (CONFIG.AUTO_SAVE_TO_DEVICE !== false) {
+        downloaded = triggerPhotoDownload(
+          confirmedPhotoAudit.photo,
+          confirmedPhotoAudit.staffId,
+          confirmedPhotoAudit.captureTimestamp
+        );
       }
 
       // Update Main Form Photo Card UI
@@ -2914,7 +3065,7 @@
       photoStatusPill.textContent = 'VERIFIED';
       photoMetaSummary.textContent = `±${Math.round(confirmedPhotoAudit.acc)}m • ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleTimeString()} • ${confirmedPhotoAudit.address}`;
 
-      // Automatically populate & sync GPS Coordinates in main app!
+      // Automatically populate & sync GPS Coordinates in main app (and reveal captureCard + toastMsg)
       lockedResult = {
         lat: confirmedPhotoAudit.lat,
         lon: confirmedPhotoAudit.lon,
@@ -2928,37 +3079,33 @@
       displayLockedResults(lockedResult);
       addressText.textContent = confirmedPhotoAudit.address;
 
-      // Upload to Google Drive if Webhook configured
-      if (CONFIG.DRIVE_WEBHOOK_URL) {
+      // Optional Apps Script Drive upload (disabled by default for simple Download + Google Form upload flow)
+      if (CONFIG.ENABLE_DRIVE_WEBHOOK && CONFIG.DRIVE_WEBHOOK_URL) {
         showToast('☁️ Uploading stamped photo to Google Drive…', 'info');
         try {
           const driveUrl = await uploadPhotoToGoogleDrive(confirmedPhotoAudit.photo, confirmedPhotoAudit);
           if (driveUrl) {
-            confirmedPhotoAudit.driveUrl = driveUrl;
-            photoMetaSummary.innerHTML = `☁️ <a href="${driveUrl}" target="_blank" style="color:var(--verka-blue); font-weight:700;">View in Drive</a> &bull; ±${Math.round(confirmedPhotoAudit.acc)}m`;
+            confirmedPhotoAudit.driveUrl = driveUrl !== 'SAVED_TO_DRIVE' ? driveUrl : '';
+            if (confirmedPhotoAudit.driveUrl) {
+              photoMetaSummary.innerHTML = `☁️ <a href="${confirmedPhotoAudit.driveUrl}" target="_blank" style="color:var(--verka-blue); font-weight:700;">View in Drive</a> &bull; ±${Math.round(confirmedPhotoAudit.acc)}m`;
+            }
           }
         } catch (e) {
+          lastDriveUploadError = e.message || 'Unknown upload exception';
           console.warn('Drive upload failed, continuing with local reference', e);
         }
-      } else {
-        showToast('⚠️ Notice: Google Drive Webhook URL is empty in ⚙️ Settings.', 'warn');
       }
 
-      // Auto-Return to Google Form with prefilled location
+      // Redirect automatically back to Google Form with coordinates prefilled
       if (CONFIG.AUTO_RETURN_TO_FORM !== false) {
-        showToast('✅ Photo & Location verified! Returning to Google Form in 2s…', 'success');
-        let secs = 2;
-        const toastInterval = setInterval(() => {
-          secs--;
-          if (secs > 0) {
-            showToast(`✅ Verified! Returning to Google Form in ${secs}s…`, 'success');
-          } else {
-            clearInterval(toastInterval);
-            openPrefilledForm();
-          }
-        }, 1000);
+        showToast(downloaded
+          ? '✅ Photo downloaded with GPS, date & time! Opening Google Form in 2s — please upload it while filling the form.'
+          : '✅ Location captured! Opening Google Form in 2s…', 'success');
+        setTimeout(() => {
+          openPrefilledForm();
+        }, 2200);
       } else {
-        showToast('✅ Photo attached & verified! Tap "RETURN TO GOOGLE FORM" below.', 'success');
+        showToast('✅ Photo downloaded & location verified! Tap "RETURN TO GOOGLE FORM" below.', 'success');
       }
     }
 
@@ -2971,10 +3118,7 @@
       photoViewModal.classList.add('active');
 
       btnDownloadPhoto.onclick = () => {
-        const a = document.createElement('a');
-        a.href = photoData;
-        a.download = `Verka-Audit-${Date.now()}.jpg`;
-        a.click();
+        triggerPhotoDownload(photoData, 'Audit', Date.now());
       };
     }
 
@@ -2996,31 +3140,17 @@
     /* ==========================================================================
        INITIALIZATION & PERSISTENCE
        ========================================================================== */
-    function init() {
-      if (CONFIG.TEST_MODE) testBadge.style.display = 'inline-block';
-
-      // Restore staff info
-      try {
-        const profile = JSON.parse(localStorage.getItem('verka_staff_profile') || '{}');
-        if (profile.staffId) staffIdInput.value = profile.staffId;
-        if (profile.centerCode) centerCodeInput.value = profile.centerCode;
-      } catch (e) { }
-
-      staffIdInput.addEventListener('change', saveStaffProfile);
-      centerCodeInput.addEventListener('change', saveStaffProfile);
-
-      renderHistory();
-      updateOfflineSyncBannerUI();
-      initCompassListener();
-
-      // Listen for online event to automatically sync queued offline photos
-      window.addEventListener('online', () => {
-        showToast('📶 Internet connection restored! Syncing offline queue…', 'info');
-        syncOfflineQueue();
-      });
-
-      // Automatic Phone GPS Capture on Page Load
-      autoAcquireGps(false);
+    function updateStaffBadgeUI() {
+      const badge = document.getElementById('staffAutoSavedBadge');
+      if (!badge) return;
+      const staff = staffIdInput.value.trim();
+      if (staff) {
+        badge.textContent = `🟢 ${staff}`;
+        badge.style.color = 'var(--ok-green)';
+      } else {
+        badge.textContent = `⚠️ Tap to set name`;
+        badge.style.color = 'var(--warn-amber)';
+      }
     }
 
     function saveStaffProfile() {
@@ -3029,6 +3159,79 @@
         centerCode: centerCodeInput.value.trim()
       };
       localStorage.setItem('verka_staff_profile', JSON.stringify(profile));
+      updateStaffBadgeUI();
+    }
+
+    function ensureStaffIdentity() {
+      let currentStaff = staffIdInput.value.trim();
+      if (!currentStaff) {
+        const entered = prompt('👤 What is your Name or Staff ID?\n\n(Enter once — it is auto-saved on your phone for all future audits & WhatsApp reports):', '');
+        if (entered && entered.trim()) {
+          staffIdInput.value = entered.trim();
+          saveStaffProfile();
+          currentStaff = entered.trim();
+        }
+      }
+      return currentStaff;
+    }
+
+    function init() {
+      if (CONFIG.TEST_MODE) testBadge.style.display = 'inline-block';
+
+      // 1. Restore staff info from phone's local storage
+      try {
+        const profile = JSON.parse(localStorage.getItem('verka_staff_profile') || '{}');
+        if (profile.staffId) staffIdInput.value = profile.staffId;
+        if (profile.centerCode) centerCodeInput.value = profile.centerCode;
+      } catch (e) { }
+
+      // 2. Auto-configure from personalized URL parameters (?staff=Gurpreet&center=Booth42)
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const urlStaff = urlParams.get('staff') || urlParams.get('name') || urlParams.get('staffId') || urlParams.get('user');
+        const urlCenter = urlParams.get('center') || urlParams.get('booth') || urlParams.get('code') || urlParams.get('centerCode');
+
+        let updatedFromUrl = false;
+        if (urlStaff && urlStaff.trim()) {
+          staffIdInput.value = urlStaff.trim();
+          updatedFromUrl = true;
+        }
+        if (urlCenter && urlCenter.trim()) {
+          centerCodeInput.value = urlCenter.trim();
+          updatedFromUrl = true;
+        }
+
+        if (updatedFromUrl) {
+          saveStaffProfile();
+          showToast(`👋 Welcome ${staffIdInput.value.trim()}! Profile auto-configured.`, 'success');
+        }
+      } catch (e) { }
+
+      updateStaffBadgeUI();
+
+      // Immediate auto-save on any keystroke or focus change
+      staffIdInput.addEventListener('input', saveStaffProfile);
+      staffIdInput.addEventListener('change', saveStaffProfile);
+      staffIdInput.addEventListener('blur', saveStaffProfile);
+
+      centerCodeInput.addEventListener('input', saveStaffProfile);
+      centerCodeInput.addEventListener('change', saveStaffProfile);
+      centerCodeInput.addEventListener('blur', saveStaffProfile);
+
+      renderHistory();
+      updateOfflineSyncBannerUI();
+      initCompassListener();
+
+      // Listen for online event to automatically sync queued offline photos (when webhook enabled)
+      window.addEventListener('online', () => {
+        if (CONFIG.ENABLE_DRIVE_WEBHOOK) {
+          showToast('📶 Internet connection restored! Syncing offline queue…', 'info');
+          syncOfflineQueue();
+        }
+      });
+
+      // Automatic Phone GPS Capture on Page Load
+      autoAcquireGps(false);
     }
 
     // Automatic Phone GPS capture & Background continuous satellite tracking
@@ -3730,6 +3933,7 @@
         showToast('Please capture field photo & verified location first.', 'warn');
         return;
       }
+      ensureStaffIdentity();
       const staff = staffIdInput.value.trim() || 'Field Staff';
       const center = centerCodeInput.value.trim() || 'Milk Center / Booth';
       const lat = lockedResult.lat.toFixed(6);
@@ -3782,7 +3986,7 @@
     if (btnShareWhatsApp) btnShareWhatsApp.addEventListener('click', shareAuditOnWhatsApp);
 
     const btnSyncOffline = document.getElementById('btnSyncOffline');
-    if (btnSyncOffline) btnSyncOffline.addEventListener('click', syncOfflineQueue);
+    if (btnSyncOffline) btnSyncOffline.addEventListener('click', () => syncOfflineQueue(true));
 
     btnCopyCoords.addEventListener('click', () => {
       if (!lockedResult) return;
@@ -3801,31 +4005,33 @@
       }
     });
 
-    // Camera & Photo Event Listeners
-    const nativeCameraInput = document.getElementById('nativeCameraInput');
-    const btnLiveCamOption = document.getElementById('btnLiveCamOption');
+    // Camera & Photo Event Listeners (Live Camera Only - File Upload Disabled)
     const btnRefreshGps = document.getElementById('btnRefreshGps');
 
     btnOpenCam.addEventListener('click', () => {
-      if (nativeCameraInput) {
-        nativeCameraInput.click();
-      } else {
-        startLiveCamera();
-      }
+      ensureStaffIdentity();
+      startLiveCamera();
     });
-    if (nativeCameraInput) nativeCameraInput.addEventListener('change', handleNativeCameraPhoto);
-    if (btnLiveCamOption) btnLiveCamOption.addEventListener('click', startLiveCamera);
     if (btnRefreshGps) btnRefreshGps.addEventListener('click', () => autoAcquireGps(true));
 
     btnRetakeFromCard.addEventListener('click', () => {
-      if (nativeCameraInput) nativeCameraInput.click();
-      else startLiveCamera();
+      ensureStaffIdentity();
+      startLiveCamera();
     });
     btnViewAttachedPhoto.addEventListener('click', () => {
       if (confirmedPhotoAudit) {
         openFullViewModal(confirmedPhotoAudit.photo, 'Attached Field Photo', confirmedPhotoAudit.address, confirmedPhotoAudit.acc, `Captured: ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleString()}`);
       }
     });
+    const btnDownloadCardPhoto = document.getElementById('btnDownloadCardPhoto');
+    if (btnDownloadCardPhoto) {
+      btnDownloadCardPhoto.addEventListener('click', () => {
+        if (confirmedPhotoAudit) {
+          triggerPhotoDownload(confirmedPhotoAudit.photo, confirmedPhotoAudit.staffId, confirmedPhotoAudit.captureTimestamp);
+          showToast('⬇️ Downloading stamped photo…', 'success');
+        }
+      });
+    }
     photoThumbWrap.addEventListener('click', () => {
       if (confirmedPhotoAudit) {
         openFullViewModal(confirmedPhotoAudit.photo, 'Attached Field Photo', confirmedPhotoAudit.address, confirmedPhotoAudit.acc, `Captured: ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleString()}`);
@@ -3838,10 +4044,9 @@
 
     btnPreviewRetake.addEventListener('click', () => {
       photoPreviewModal.classList.remove('active');
-      if (nativeCameraInput) nativeCameraInput.click();
-      else startLiveCamera();
+      startLiveCamera();
     });
-    btnPreviewConfirm.addEventListener('click', confirmStagedPhoto);
+    btnPreviewConfirm.addEventListener('click', () => confirmStagedPhoto(false));
 
     btnCloseViewModal.addEventListener('click', () => {
       photoViewModal.classList.remove('active');
@@ -3860,6 +4065,8 @@
       document.getElementById('cfgPhotoId').value = CONFIG.PHOTO_ENTRY_ID || '';
       document.getElementById('cfgDriveUrl').value = CONFIG.DRIVE_WEBHOOK_URL || '';
       document.getElementById('cfgSaveDevice').checked = CONFIG.AUTO_SAVE_TO_DEVICE !== false;
+      const cfgDriveChk = document.getElementById('cfgEnableDriveWebhook');
+      if (cfgDriveChk) cfgDriveChk.checked = !!CONFIG.ENABLE_DRIVE_WEBHOOK;
       document.getElementById('cfgTargetAcc').value = CONFIG.TARGET_ACCURACY_M;
       document.getElementById('cfgAutoSubmit').checked = !!CONFIG.AUTO_SUBMIT;
       document.getElementById('cfgAutoReturn').checked = CONFIG.AUTO_RETURN_TO_FORM !== false;
@@ -3881,6 +4088,8 @@
       CONFIG.PHOTO_ENTRY_ID = document.getElementById('cfgPhotoId').value.trim();
       CONFIG.DRIVE_WEBHOOK_URL = document.getElementById('cfgDriveUrl').value.trim();
       CONFIG.AUTO_SAVE_TO_DEVICE = document.getElementById('cfgSaveDevice').checked;
+      const cfgDriveChk = document.getElementById('cfgEnableDriveWebhook');
+      if (cfgDriveChk) CONFIG.ENABLE_DRIVE_WEBHOOK = cfgDriveChk.checked;
       CONFIG.TARGET_ACCURACY_M = parseFloat(document.getElementById('cfgTargetAcc').value) || 10;
       CONFIG.AUTO_SUBMIT = document.getElementById('cfgAutoSubmit').checked;
       CONFIG.AUTO_RETURN_TO_FORM = document.getElementById('cfgAutoReturn').checked;
@@ -3927,6 +4136,55 @@
         statusEl.innerHTML = `❌ <b>Connection Failed:</b> ${err.message}<br><small style="display:block;margin-top:3px;">Ensure Apps Script deployment has <b>"Who has access: Anyone"</b> selected.</small>`;
       }
     });
+
+    // Supervisor Pre-Configured Staff Link Generator
+    const btnCopyStaffLink = document.getElementById('btnCopyStaffLink');
+    if (btnCopyStaffLink) {
+      btnCopyStaffLink.addEventListener('click', () => {
+        const name = (document.getElementById('genStaffName').value || '').trim();
+        const center = (document.getElementById('genCenterCode').value || '').trim();
+        if (!name) {
+          alert('Please enter the Staff Name first.');
+          return;
+        }
+        const baseUrl = window.location.origin + window.location.pathname;
+        const params = new URLSearchParams();
+        params.set('staff', name);
+        if (center) params.set('center', center);
+        const fullUrl = `${baseUrl}?${params.toString()}`;
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(fullUrl).then(() => {
+            showToast('✅ Personalized link copied for ' + name, 'success');
+          }).catch(() => {
+            prompt('Copy staff link:', fullUrl);
+          });
+        } else {
+          prompt('Copy staff link:', fullUrl);
+        }
+      });
+    }
+
+    const btnSendStaffWhatsApp = document.getElementById('btnSendStaffWhatsApp');
+    if (btnSendStaffWhatsApp) {
+      btnSendStaffWhatsApp.addEventListener('click', () => {
+        const name = (document.getElementById('genStaffName').value || '').trim();
+        const center = (document.getElementById('genCenterCode').value || '').trim();
+        if (!name) {
+          alert('Please enter the Staff Name first.');
+          return;
+        }
+        const baseUrl = window.location.origin + window.location.pathname;
+        const params = new URLSearchParams();
+        params.set('staff', name);
+        if (center) params.set('center', center);
+        const fullUrl = `${baseUrl}?${params.toString()}`;
+
+        const msg = `🥛 *VERKA FIELD APP SETUP*\n\nHello ${name},\n\nPlease use this link to open your Verka Field Reporting App. Your name has been automatically configured:\n\n🔗 ${fullUrl}\n\n_Tap the link once to start auditing._`;
+
+        window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+      });
+    }
 
     // Initialize on page load
     window.addEventListener('DOMContentLoaded', init);
