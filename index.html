@@ -1505,7 +1505,6 @@
           <div class="photo-info-meta" id="photoMetaSummary">±4.2m &bull; Just now</div>
           <div class="photo-actions-row">
             <button type="button" class="btn-photo-link" id="btnViewAttachedPhoto">View Photo</button>
-            <button type="button" class="btn-photo-link" id="btnDownloadCardPhoto">Download</button>
             <button type="button" class="btn-photo-link" id="btnRetakeFromCard">Retake Photo</button>
           </div>
         </div>
@@ -1926,7 +1925,7 @@
     </div>
 
     <div class="preview-actions" style="margin-top:10px;">
-      <button type="button" class="btn-preview-confirm" id="btnDownloadPhoto">Save / Download Image</button>
+      <button type="button" class="btn-preview-confirm" id="btnCloseViewModalBottom" style="background:rgba(255,255,255,0.16);">Close</button>
     </div>
   </div>
 
@@ -1947,8 +1946,8 @@
       CENTER_ENTRY_ID: "",      // Optional: entry.XXXX for Center/Society Code
       PHOTO_ENTRY_ID: "",      // Optional: entry.XXXX for Photo URL / ID
       DRIVE_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbwx3SnQtb6gRSLmQK8hYRjcEToAZgHhOSw0FA8KTlX3p5P6K86KFZjxQr5h_dJkvBHh/exec",
-      ENABLE_DRIVE_WEBHOOK: true,  // Enabled: uploads stamped photo to Google Drive & downloads local copy
-      AUTO_SAVE_TO_DEVICE: true,   // Save a copy of stamped photo to phone gallery/downloads
+      ENABLE_DRIVE_WEBHOOK: true,  // Enabled: uploads stamped photo to Google Drive directly
+      AUTO_SAVE_TO_DEVICE: false,  // Disabled when saving directly to Drive (no extra phone download prompt)
       AUTO_SUBMIT: false,   // If true, automatically submits as soon as GPS achieves target lock
       AUTO_RETURN_TO_FORM: true,   // Automatically redirect back to Google Form with prefilled location
       TARGET_ACCURACY_M: 10,       // Satellite target lock threshold (meters)
@@ -2094,7 +2093,7 @@
     const fullViewAcc = document.getElementById('fullViewAcc');
     const fullViewMeta = document.getElementById('fullViewMeta');
     const btnCloseViewModal = document.getElementById('btnCloseViewModal');
-    const btnDownloadPhoto = document.getElementById('btnDownloadPhoto');
+    const btnCloseViewModalBottom = document.getElementById('btnCloseViewModalBottom');
 
     // State for Live Camera & Audits
     let activeCameraStream = null;
@@ -2845,9 +2844,7 @@
 
             if (confirmedPhotoAudit && confirmedPhotoAudit.id === item.id) {
               confirmedPhotoAudit.driveUrl = driveUrl !== 'SAVED_TO_DRIVE' ? driveUrl : '';
-              if (confirmedPhotoAudit.driveUrl) {
-                photoMetaSummary.innerHTML = `☁️ <a href="${confirmedPhotoAudit.driveUrl}" target="_blank" style="color:var(--verka-blue); font-weight:700;">View in Drive</a> &bull; ±${Math.round(confirmedPhotoAudit.acc)}m`;
-              }
+              photoMetaSummary.textContent = `✅ Photo synced • ±${Math.round(confirmedPhotoAudit.acc)}m • ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleTimeString()}`;
             }
 
             const history = getHistory();
@@ -3047,9 +3044,9 @@
         captureTimestamp: confirmedPhotoAudit.captureTimestamp
       });
 
-      // Download stamped copy automatically to phone storage/downloads
+      // Only download local file if Drive webhook is disabled AND user opted in
       let downloaded = false;
-      if (CONFIG.AUTO_SAVE_TO_DEVICE !== false) {
+      if (!CONFIG.ENABLE_DRIVE_WEBHOOK && CONFIG.AUTO_SAVE_TO_DEVICE) {
         downloaded = triggerPhotoDownload(
           confirmedPhotoAudit.photo,
           confirmedPhotoAudit.staffId,
@@ -3088,9 +3085,7 @@
           if (driveUrl) {
             driveSaved = true;
             confirmedPhotoAudit.driveUrl = driveUrl !== 'SAVED_TO_DRIVE' ? driveUrl : '';
-            if (confirmedPhotoAudit.driveUrl) {
-              photoMetaSummary.innerHTML = `☁️ <a href="${confirmedPhotoAudit.driveUrl}" target="_blank" style="color:var(--verka-blue); font-weight:700;">View in Drive</a> &bull; ±${Math.round(confirmedPhotoAudit.acc)}m`;
-            }
+            photoMetaSummary.textContent = `✅ Photo saved • ±${Math.round(confirmedPhotoAudit.acc)}m • ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleTimeString()}`;
           }
         } catch (e) {
           lastDriveUploadError = e.message || 'Unknown upload exception';
@@ -3120,10 +3115,6 @@
       fullViewAcc.textContent = acc ? `±${Math.round(acc)}m` : 'Verified';
       fullViewMeta.textContent = meta || '';
       photoViewModal.classList.add('active');
-
-      btnDownloadPhoto.onclick = () => {
-        triggerPhotoDownload(photoData, 'Audit', Date.now());
-      };
     }
 
     async function viewHistoryPhoto(photoId) {
@@ -4027,15 +4018,6 @@
         openFullViewModal(confirmedPhotoAudit.photo, 'Attached Field Photo', confirmedPhotoAudit.address, confirmedPhotoAudit.acc, `Captured: ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleString()}`);
       }
     });
-    const btnDownloadCardPhoto = document.getElementById('btnDownloadCardPhoto');
-    if (btnDownloadCardPhoto) {
-      btnDownloadCardPhoto.addEventListener('click', () => {
-        if (confirmedPhotoAudit) {
-          triggerPhotoDownload(confirmedPhotoAudit.photo, confirmedPhotoAudit.staffId, confirmedPhotoAudit.captureTimestamp);
-          showToast('⬇️ Downloading stamped photo…', 'success');
-        }
-      });
-    }
     photoThumbWrap.addEventListener('click', () => {
       if (confirmedPhotoAudit) {
         openFullViewModal(confirmedPhotoAudit.photo, 'Attached Field Photo', confirmedPhotoAudit.address, confirmedPhotoAudit.acc, `Captured: ${new Date(confirmedPhotoAudit.captureTimestamp).toLocaleString()}`);
@@ -4055,6 +4037,11 @@
     btnCloseViewModal.addEventListener('click', () => {
       photoViewModal.classList.remove('active');
     });
+    if (btnCloseViewModalBottom) {
+      btnCloseViewModalBottom.addEventListener('click', () => {
+        photoViewModal.classList.remove('active');
+      });
+    }
 
     // Settings Modal Controls
     btnSettings.addEventListener('click', () => {
