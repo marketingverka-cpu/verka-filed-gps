@@ -1484,7 +1484,7 @@
         </button>
 
         <div style="font-size:11.5px; color:var(--verka-blue); background:#eef6ff; border:1px solid #bfdbfe; border-radius:6px; padding:7px 10px; line-height:1.4; font-weight:600; width:100%;">
-          📌 Photos download automatically with GPS coordinates, date &amp; time — please upload the downloaded photo while filling the Google Form.
+          📌 Photo saves automatically to Google Drive with GPS coordinates, date &amp; time — then opens your Google Form with location pre-filled.
         </div>
 
         <div style="display:flex; justify-content:center; align-items:center; gap:12px; margin-top:4px;">
@@ -3079,12 +3079,14 @@
       displayLockedResults(lockedResult);
       addressText.textContent = confirmedPhotoAudit.address;
 
-      // Optional Apps Script Drive upload (disabled by default for simple Download + Google Form upload flow)
+      // Upload stamped photo straight to Google Drive folder (TARGET_FOLDER_ID)
+      let driveSaved = false;
       if (CONFIG.ENABLE_DRIVE_WEBHOOK && CONFIG.DRIVE_WEBHOOK_URL) {
-        showToast('☁️ Uploading stamped photo to Google Drive…', 'info');
+        showToast('☁️ Saving stamped photo to Google Drive…', 'info');
         try {
           const driveUrl = await uploadPhotoToGoogleDrive(confirmedPhotoAudit.photo, confirmedPhotoAudit);
           if (driveUrl) {
+            driveSaved = true;
             confirmedPhotoAudit.driveUrl = driveUrl !== 'SAVED_TO_DRIVE' ? driveUrl : '';
             if (confirmedPhotoAudit.driveUrl) {
               photoMetaSummary.innerHTML = `☁️ <a href="${confirmedPhotoAudit.driveUrl}" target="_blank" style="color:var(--verka-blue); font-weight:700;">View in Drive</a> &bull; ±${Math.round(confirmedPhotoAudit.acc)}m`;
@@ -3096,16 +3098,18 @@
         }
       }
 
-      // Redirect automatically back to Google Form with coordinates prefilled
+      // Redirect automatically back to Google Form with Latitude, Longitude & Google Maps Link prefilled
       if (CONFIG.AUTO_RETURN_TO_FORM !== false) {
-        showToast(downloaded
-          ? '✅ Photo downloaded with GPS, date & time! Opening Google Form in 2s — please upload it while filling the form.'
-          : '✅ Location captured! Opening Google Form in 2s…', 'success');
+        showToast(driveSaved
+          ? '✅ Photo saved to Google Drive! Opening Google Form with pre-filled location…'
+          : (downloaded
+            ? '✅ Location captured & photo saved on phone! Opening Google Form…'
+            : '✅ Location captured! Opening Google Form…'), 'success');
         setTimeout(() => {
           openPrefilledForm();
-        }, 2200);
+        }, driveSaved ? 1000 : 1800);
       } else {
-        showToast('✅ Photo downloaded & location verified! Tap "RETURN TO GOOGLE FORM" below.', 'success');
+        showToast('✅ Photo & location verified! Tap "RETURN TO GOOGLE FORM" below.', 'success');
       }
     }
 
