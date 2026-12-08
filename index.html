@@ -677,6 +677,71 @@
       transform: scale(0.98);
     }
 
+    /* Visit Type 1-Tap Chips */
+    .visit-chips-wrap {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .visit-chips-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .visit-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .visit-chip {
+      border: 1px solid var(--border);
+      background: var(--page-bg);
+      color: var(--ink);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 99px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .visit-chip.active {
+      background: var(--verka-red);
+      color: #ffffff;
+      border-color: var(--verka-red);
+      box-shadow: 0 2px 8px rgba(200, 16, 46, 0.25);
+    }
+
+    .cam-shutter-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cam-shutter-hint {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(0, 0, 0, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #fde047;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .cam-shutter-hint.locked {
+      color: #4ade80;
+      border-color: rgba(74, 222, 128, 0.45);
+    }
+
     /* Offline Sync Queue Banner */
     .offline-sync-banner {
       background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
@@ -1453,7 +1518,17 @@
           <input type="text" id="centerCode" placeholder="e.g. Milk Booth #42">
         </div>
       </div>
-      <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px; display:flex; align-items:center; gap:4px;">
+      <div class="visit-chips-wrap">
+        <span class="visit-chips-label">Visit Type</span>
+        <div class="visit-chips-row" id="visitChipsRow">
+          <button type="button" class="visit-chip active" data-visit="Field Audit">Field Audit</button>
+          <button type="button" class="visit-chip" data-visit="Morning Visit">Morning</button>
+          <button type="button" class="visit-chip" data-visit="Evening Visit">Evening</button>
+          <button type="button" class="visit-chip" data-visit="Stock Check">Stock Check</button>
+          <button type="button" class="visit-chip" data-visit="New Booth">New Booth</button>
+        </div>
+      </div>
+      <div style="font-size:11px; color:var(--ink-secondary); margin-top:4px; display:flex; align-items:center; gap:4px;">
         <span>💡</span><span>Saved on your phone once. Automatically stamped on photos & WhatsApp reports.</span>
       </div>
     </div>
@@ -1866,9 +1941,12 @@
 
     <div class="camera-bottom-bar">
       <div style="width:40px;"></div>
-      <button type="button" class="shutter-btn" id="btnShutter" title="Take Photo">
-        <div class="shutter-btn-inner"></div>
-      </button>
+      <div class="cam-shutter-wrap">
+        <div class="cam-shutter-hint" id="camShutterHint">🟡 Syncing Satellite GPS…</div>
+        <button type="button" class="shutter-btn" id="btnShutter" title="Take Photo">
+          <div class="shutter-btn-inner"></div>
+        </button>
+      </div>
       <div style="width:40px;"></div>
     </div>
   </div>
@@ -2016,8 +2094,15 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && !wakeLockSentinel) {
-        requestScreenWakeLock();
+      if (document.visibilityState === 'visible') {
+        if (!wakeLockSentinel) requestScreenWakeLock();
+        // Reset stale GPS samples if user returned after moving to a new shop
+        if (!latestFix || (Date.now() - latestFix.ts > 20000)) {
+          samples = [];
+          gpsStreak = 0;
+          isGpsConverged = false;
+          autoAcquireGps(false);
+        }
       }
     });
 
@@ -2337,27 +2422,107 @@
     }
 
     function updateCameraGpsStatus() {
+      const shutterHint = document.getElementById('camShutterHint');
       if (!camGpsText) return;
       if (latestFix) {
         if (isGpsConverged || latestFix.acc <= CONFIG.TARGET_ACCURACY_M) {
           camGpsText.innerHTML = `🟢 GPS: ±${Math.round(latestFix.acc)}m (Satellite Locked)`;
           camGpsText.style.color = '#4caf50';
+          if (shutterHint) {
+            shutterHint.textContent = `🟢 Ready to Snap (±${Math.round(latestFix.acc)}m)`;
+            shutterHint.className = 'cam-shutter-hint locked';
+          }
         } else if (latestFix.acc <= 25) {
           camGpsText.innerHTML = `🟡 GPS: ±${Math.round(latestFix.acc)}m (Converging ${Math.min(3, gpsStreak)}/3…)`;
           camGpsText.style.color = '#ffb74d';
+          if (shutterHint) {
+            shutterHint.textContent = `🟡 Locking <15m (±${Math.round(latestFix.acc)}m)…`;
+            shutterHint.className = 'cam-shutter-hint';
+          }
         } else {
           camGpsText.innerHTML = `🔴 GPS: ±${Math.round(latestFix.acc)}m (Coarse - Step Outdoors)`;
           camGpsText.style.color = '#ef5350';
+          if (shutterHint) {
+            shutterHint.textContent = `🔴 Weak Signal (±${Math.round(latestFix.acc)}m) - Step Outdoors`;
+            shutterHint.className = 'cam-shutter-hint';
+          }
         }
       } else {
         camGpsText.textContent = 'GPS: Syncing Satellites…';
         camGpsText.style.color = '#e2e8f0';
+        if (shutterHint) {
+          shutterHint.textContent = '🟡 Acquiring Satellite GPS…';
+          shutterHint.className = 'cam-shutter-hint';
+        }
       }
     }
 
     /* ==========================================================================
-       SYNCHRONOUS GPS CAPTURE & PHOTO AUDIT WATERMARKING
+       SYNCHRONOUS GPS CAPTURE, REVERSE GEOCODING & PHOTO AUDIT WATERMARKING
        ========================================================================== */
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => deg * (Math.PI / 180);
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function resolveDetailedAddress(lat, lon) {
+      const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
+      const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
+
+      const [nomRes, bdcRes] = await Promise.allSettled([
+        fetch(nomUrl, { headers: { 'Accept': 'application/json' } }).then(r => r.json()),
+        fetch(bdcUrl, { headers: { 'Accept': 'application/json' } }).then(r => r.json())
+      ]);
+
+      const parts = [];
+      const seen = new Set();
+      const pushUnique = (val) => {
+        if (!val) return;
+        const clean = String(val).trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          parts.push(clean);
+        }
+      };
+
+      const gData = nomRes.status === 'fulfilled' ? nomRes.value : null;
+      const bData = bdcRes.status === 'fulfilled' ? bdcRes.value : null;
+
+      if (gData && gData.address) {
+        const a = gData.address;
+        pushUnique(a.shop || a.amenity || a.building || a.office || a.commercial || a.industrial);
+        pushUnique([a.house_number, a.road || a.pedestrian || a.path || a.track || a.street].filter(Boolean).join(' '));
+        pushUnique(a.hamlet || a.isolated_dwelling || a.neighbourhood || a.quarter || a.locality || a.suburb || a.residential);
+        pushUnique(a.village || a.town || a.city);
+
+        // If Nominatim lacked specific road/village/hamlet, enrich from BigDataCloud locality
+        if (bData && bData.locality && !a.village && !a.hamlet && !a.road) {
+          pushUnique(bData.locality);
+        }
+
+        pushUnique(a.tehsil || a.county);
+        pushUnique(a.state_district || a.district);
+        pushUnique(a.state);
+        pushUnique(a.postcode);
+      } else if (bData) {
+        pushUnique(bData.locality);
+        pushUnique(bData.city);
+        pushUnique(bData.principalSubdivision);
+      }
+
+      if (parts.length > 0) return parts.join(', ');
+      if (gData && gData.display_name) return gData.display_name;
+      return `Lat: ${lat.toFixed(5)}, Lon: ${lon.toFixed(5)}`;
+    }
+
     function getInstantGpsFix() {
       return new Promise((resolve, reject) => {
         if (CONFIG.TEST_MODE) {
@@ -2374,20 +2539,21 @@
           return reject(new Error('Geolocation is not supported on this device.'));
         }
 
-        // 1. If we already have a converged satellite fix (<= 15m and >= 3 samples or streak), resolve immediately!
-        if (isGpsConverged && latestFix && latestFix.acc <= 15 && (Date.now() - latestFix.ts < 20000)) {
-          const freshSamples = samples.filter(s => Date.now() - s.ts < 25000);
+        // 1. Only trust cached convergence if it is genuinely fresh (< 8s) and satellite-locked (<= 15m)
+        if (isGpsConverged && latestFix && latestFix.acc <= 15 && (Date.now() - latestFix.ts < 8000)) {
+          const freshSamples = samples.filter(s => Date.now() - s.ts < 12000 && s.acc <= 25);
           const centroid = computeWeightedCentroid(freshSamples);
           return resolve(centroid || latestFix);
         }
 
-        // 2. Otherwise, run active satellite lock search for up to 4 seconds to reach convergence
-        let best = latestFix || null;
+        // 2. Otherwise, run a fresh active satellite lock search (up to 10s) ignoring stale fixes
+        let best = null;
+        const burstSamples = [];
         let tempWatch = null;
         let timer = null;
         let collectedFixes = 0;
 
-        const finish = (finalFix) => {
+        const finish = async (finalFix) => {
           if (tempWatch !== null) {
             navigator.geolocation.clearWatch(tempWatch);
             tempWatch = null;
@@ -2396,12 +2562,29 @@
             clearTimeout(timer);
             timer = null;
           }
-          resolve(finalFix || latestFix);
+          const candidate = finalFix || best || (latestFix && (Date.now() - latestFix.ts < 20000) ? latestFix : null);
+          if (!candidate) {
+            return reject(new Error('Could not acquire GPS fix.'));
+          }
+          // Reject/warn on coarse cell-tower fixes (> 45m) so staff don't capture Malwal Road tower instead of shop
+          if (candidate.acc > 45) {
+            const retryNow = confirm(`⚠️ Weak GPS Signal (±${Math.round(candidate.acc)}m — Cell Tower/Indoors, NOT exact shop location!).\n\nStep 2 steps outdoors under open sky for <15m satellite lock.\n\nTap OK to Retry GPS now (Recommended), or Cancel to use ±${Math.round(candidate.acc)}m anyway.`);
+            if (retryNow) {
+              try {
+                const retried = await getInstantGpsFix();
+                return resolve(retried);
+              } catch (rErr) {
+                return reject(rErr);
+              }
+            }
+          }
+          resolve(candidate);
         };
 
         timer = setTimeout(() => {
-          if (best) {
-            finish(best);
+          const centroid = computeWeightedCentroid(burstSamples.filter(s => s.acc <= 30));
+          if (centroid || best) {
+            finish(centroid || best);
           } else {
             navigator.geolocation.getCurrentPosition(
               pos => finish({
@@ -2412,13 +2595,15 @@
                 ts: pos.timestamp || Date.now()
               }),
               err => reject(err),
-              { enableHighAccuracy: true, timeout: 6000, maximumAge: 0 }
+              { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
             );
           }
-        }, 4000);
+        }, 10000);
 
         tempWatch = navigator.geolocation.watchPosition(
           (pos) => {
+            // Reject stale OS cached readings older than 10s
+            if (pos.timestamp && (Date.now() - pos.timestamp > 10000)) return;
             collectedFixes++;
             const fix = {
               lat: pos.coords.latitude,
@@ -2428,7 +2613,20 @@
               speed: pos.coords.speed || 0,
               ts: pos.timestamp || Date.now()
             };
-            if (!best || fix.acc < best.acc) {
+
+            // If device moved >40m from previous burst reading, reset burst pool to keep only true location
+            if (burstSamples.length > 0) {
+              const lastBurst = burstSamples[burstSamples.length - 1];
+              if (haversineMeters(lastBurst.lat, lastBurst.lon, fix.lat, fix.lon) > 40) {
+                burstSamples.length = 0;
+                best = null;
+              }
+            }
+
+            if (fix.acc <= 45 || burstSamples.length === 0) {
+              burstSamples.push(fix);
+            }
+            if (!best || fix.acc < best.acc || (best.acc > 45 && fix.acc <= 45)) {
               best = fix;
               latestFix = fix;
             }
@@ -2436,38 +2634,178 @@
               gpsStreak++;
             }
             updateCameraGpsStatus();
-            // Once we have converged (<= 10m and at least 2 readings in this burst or streak >= 3), finish!
-            if (fix.acc <= CONFIG.TARGET_ACCURACY_M && (collectedFixes >= 2 || gpsStreak >= 3)) {
+            if (btnOpenCam && btnOpenCam.disabled) {
+              btnOpenCam.innerHTML = `<span>⏳ LOCKING SHOP GPS (±${fix.acc}m)…</span>`;
+            }
+
+            // Finish immediately once we have solid satellite precision (<= 15m across 2 fixes, or <= 10m)
+            if ((fix.acc <= CONFIG.TARGET_ACCURACY_M && collectedFixes >= 1) || (fix.acc <= 15 && collectedFixes >= 2)) {
               isGpsConverged = true;
-              finish(fix);
+              const precisePool = burstSamples.filter(s => s.acc <= 20);
+              finish(computeWeightedCentroid(precisePool) || fix);
             }
           },
           (err) => {},
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 }
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
         );
       });
     }
 
     /**
-     * Draw crisp, wrapped, auto-scaled audit watermark onto photo canvas so all
-     * coordinates, date, time, accuracy, compass bearing & locality fit cleanly.
+     * Pure offline Open Location Code (Google Plus Code, 11-char ~3m shop precision).
      */
-    function drawAuditWatermarkOnCanvas(canvas, cWidth, cHeight, gpsFix, addressName, staffId, centerCode, compassStr) {
+    function encodePlusCode(lat, lon) {
+      const ALPHABET = '23456789CFGHJMPQRVWX';
+      let latVal = Math.min(89.999999, Math.max(-90, lat)) + 90;
+      let lonVal = (((lon + 180) % 360) + 360) % 360;
+      let code = '';
+      let step = 20;
+
+      for (let i = 0; i < 5; i++) {
+        const latDigit = Math.min(19, Math.max(0, Math.floor(latVal / step)));
+        const lonDigit = Math.min(19, Math.max(0, Math.floor(lonVal / step)));
+        latVal -= latDigit * step;
+        lonVal -= lonDigit * step;
+        code += ALPHABET[latDigit] + ALPHABET[lonDigit];
+        if (i === 3) code += '+';
+        if (i < 4) step /= 20;
+      }
+
+      // 11th character grid refinement (5 rows x 4 cols)
+      const latSub = Math.min(4, Math.max(0, Math.floor((latVal / step) * 5)));
+      const lonSub = Math.min(3, Math.max(0, Math.floor((lonVal / step) * 4)));
+      code += ALPHABET[latSub * 4 + lonSub];
+      return code;
+    }
+
+    function generateAuditCode(ts) {
+      const d = new Date(ts || Date.now());
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let rand = '';
+      for (let i = 0; i < 3; i++) rand += chars[Math.floor(Math.random() * chars.length)];
+      return `VK-${dd}${mm}-${hh}${min}-${rand}`;
+    }
+
+    /**
+     * Speed-jump & mock-GPS sanity audit integrity check against previous audit fix.
+     */
+    function evaluateAuditIntegrity(gpsFix) {
+      const flags = [];
+      let statusLabel = gpsFix.acc <= 15 ? 'SATELLITE LOCK' : (gpsFix.acc <= 45 ? 'MODERATE FIX' : 'COARSE SIGNAL');
+      let statusColor = gpsFix.acc <= 15 ? '#22c55e' : (gpsFix.acc <= 45 ? '#f59e0b' : '#ef4444');
+
+      // Static fake-GPS anomaly check (zero-altitude exact <=1m mock)
+      if (gpsFix.acc <= 1 && gpsFix.alt === null) {
+        flags.push('MOCK-CHECK');
+      }
+
+      // Speed-jump anomaly check vs previous confirmed audit on this phone
+      try {
+        const prev = JSON.parse(localStorage.getItem('verka_last_audit_fix') || 'null');
+        if (prev && typeof prev.lat === 'number' && typeof prev.ts === 'number') {
+          const dtSec = Math.max(1, ((gpsFix.ts || Date.now()) - prev.ts) / 1000);
+          const distM = haversineMeters(prev.lat, prev.lon, gpsFix.lat, gpsFix.lon);
+          const speedKmh = (distM / 1000) / (dtSec / 3600);
+          if (distM > 1500 && speedKmh > 140) {
+            flags.push(`JUMP ${Math.round(speedKmh)}km/h`);
+            statusLabel = 'LOCATION JUMP';
+            statusColor = '#ef4444';
+          }
+        }
+        localStorage.setItem('verka_last_audit_fix', JSON.stringify({
+          lat: gpsFix.lat,
+          lon: gpsFix.lon,
+          ts: gpsFix.ts || Date.now()
+        }));
+      } catch (e) { }
+
+      return { statusLabel, statusColor, flags };
+    }
+
+    /**
+     * Fetch satellite (or fallback street) map tile for (lat, lon) via CORS Blob so canvas is never tainted.
+     */
+    async function fetchMiniMapTile(lat, lon) {
+      const z = 17;
+      const n = Math.pow(2, z);
+      const xFloat = ((lon + 180) / 360) * n;
+      const latRad = lat * (Math.PI / 180);
+      const yFloat = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+      const xTile = Math.floor(xFloat);
+      const yTile = Math.floor(yFloat);
+      const fracX = xFloat - xTile;
+      const fracY = yFloat - yTile;
+
+      const tileUrls = [
+        `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${yTile}/${xTile}`,
+        `https://a.basemaps.cartocdn.com/rastertiles/voyager/${z}/${xTile}/${yTile}.png`
+      ];
+
+      for (const url of tileUrls) {
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 2200);
+        try {
+          const res = await fetch(url, { mode: 'cors', signal: controller.signal });
+          clearTimeout(tid);
+          if (!res.ok) continue;
+          const blob = await res.blob();
+          let bitmap = null;
+          if (typeof window.createImageBitmap === 'function') {
+            bitmap = await createImageBitmap(blob);
+          } else {
+            const objUrl = URL.createObjectURL(blob);
+            bitmap = await new Promise((resolve, reject) => {
+              const img = new Image();
+              img.onload = () => { URL.revokeObjectURL(objUrl); resolve(img); };
+              img.onerror = (err) => { URL.revokeObjectURL(objUrl); reject(err); };
+              img.src = objUrl;
+            });
+          }
+          if (bitmap) return { bitmap, fracX, fracY };
+        } catch (e) {
+          clearTimeout(tid);
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Draw GPS-Map-Camera style audit watermark: Mini Satellite Map + Pin, Plus Code,
+     * Visit Type, Altitude, Accuracy Pill, Audit ID, Top-Right Anti-Crop stamp & Address.
+     */
+    function drawAuditWatermarkOnCanvas(canvas, cWidth, cHeight, gpsFix, addressName, staffId, centerCode, compassStr, extra) {
       const ctx = canvas.getContext('2d');
       const dObj = new Date(gpsFix.ts || Date.now());
       const dateStr = dObj.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
       const timeStr = dObj.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
 
-      const padX = Math.max(14, Math.round(cWidth * 0.025));
-      const maxTextWidth = cWidth - (padX * 2);
+      const visitType = (extra && extra.visitType) || 'Field Audit';
+      const auditCode = (extra && extra.auditCode) || generateAuditCode(gpsFix.ts);
+      const plusCode = (extra && extra.plusCode) || encodePlusCode(gpsFix.lat, gpsFix.lon);
+      const integrity = (extra && extra.integrity) || { statusLabel: 'VERIFIED', statusColor: '#22c55e', flags: [] };
+      const miniMap = (extra && extra.miniMap) || null;
 
-      // Base proportional font sizes with clean bounds
-      const baseTitleSize = Math.max(15, Math.min(26, Math.round(cWidth * 0.026)));
-      const baseBodySize = Math.max(12, Math.min(21, Math.round(cWidth * 0.020)));
+      const padX = Math.max(14, Math.round(cWidth * 0.022));
+      const hasMap = !!(miniMap && miniMap.bitmap);
+
+      // Proportional typography
+      const baseTitleSize = Math.max(14, Math.min(24, Math.round(cWidth * 0.024)));
+      const baseBodySize = Math.max(11, Math.min(19, Math.round(cWidth * 0.0185)));
+      const lineGap = Math.max(5, Math.round(baseBodySize * 0.34));
+      const padTop = Math.max(11, Math.round(baseBodySize * 0.7));
+      const padBottom = Math.max(11, Math.round(baseBodySize * 0.65));
+
+      const provisionalMapSize = hasMap ? Math.max(88, Math.min(150, Math.round(cWidth * 0.145))) : 0;
+      const textStartX = hasMap ? (padX + provisionalMapSize + Math.max(12, Math.round(cWidth * 0.016))) : padX;
+      const maxTextWidth = Math.max(160, cWidth - textStartX - padX);
 
       const fitFontLine = (text, size, weight) => {
         let s = size;
-        while (s > 10) {
+        while (s > 9.5) {
           ctx.font = `${weight} ${s}px sans-serif`;
           if (ctx.measureText(text).width <= maxTextWidth) break;
           s -= 1;
@@ -2494,59 +2832,135 @@
         return lines.slice(0, maxLines);
       };
 
-      const titleLine = `VERKA FIELD AUDIT • ${staffId} • ${centerCode}`;
-      const coordLine = `LAT: ${gpsFix.lat.toFixed(6)}  •  LON: ${gpsFix.lon.toFixed(6)}  •  ACC: ±${Math.round(gpsFix.acc)}m`;
-      const dateTimeLine = `DATE: ${dateStr}  •  TIME: ${timeStr}${compassStr ? '  •  ' + compassStr : ''}`;
+      const altPart = (typeof gpsFix.alt === 'number' && !isNaN(gpsFix.alt)) ? ` • ALT: ${Math.round(gpsFix.alt)}m` : '';
+      const titleLine = `VERKA • ${staffId} • ${centerCode} • ${visitType.toUpperCase()}`;
+      const statusBadgeText = `${integrity.statusLabel} (±${Math.round(gpsFix.acc)}m)`;
+      const coordLine = `LAT: ${gpsFix.lat.toFixed(6)} • LON: ${gpsFix.lon.toFixed(6)}${altPart}`;
+      const plusDateLine = `PLUS: ${plusCode} • ${dateStr}, ${timeStr}${compassStr ? ' • ' + compassStr : ''}`;
+      const auditMetaLine = `ID: #${auditCode}${integrity.flags.length ? ' • ⚠️ ' + integrity.flags.join(', ') : ' • ' + statusBadgeText}`;
 
       const sTitle = fitFontLine(titleLine, baseTitleSize, 'bold');
       const sCoord = fitFontLine(coordLine, baseBodySize, 'bold');
-      const sDate = fitFontLine(dateTimeLine, baseBodySize, 'normal');
+      const sPlusDate = fitFontLine(plusDateLine, baseBodySize, 'normal');
+      const sMeta = fitFontLine(auditMetaLine, Math.max(10, baseBodySize - 1), 'bold');
       const locLines = wrapTextLines(`LOC: ${addressName}`, baseBodySize, 'normal', 2);
 
-      const lineGap = Math.max(6, Math.round(baseBodySize * 0.38));
-      const padTop = Math.max(12, Math.round(baseBodySize * 0.75));
-      const padBottom = Math.max(12, Math.round(baseBodySize * 0.65));
-
-      const totalHeight =
+      const textBlockHeight =
         padTop +
         sTitle + lineGap +
         sCoord + lineGap +
-        sDate + lineGap +
-        (locLines.length * (baseBodySize + 3)) +
+        sPlusDate + lineGap +
+        (locLines.length * (baseBodySize + 3)) + lineGap +
+        sMeta +
         padBottom;
 
+      const totalHeight = hasMap ? Math.max(textBlockHeight, provisionalMapSize + 20) : textBlockHeight;
       const bannerY = Math.max(0, cHeight - totalHeight);
-      ctx.fillStyle = 'rgba(10, 15, 22, 0.86)';
-      ctx.fillRect(0, bannerY, cWidth, totalHeight);
 
+      // Dark translucent footer + Verka Red top accent bar
+      ctx.fillStyle = 'rgba(10, 15, 22, 0.88)';
+      ctx.fillRect(0, bannerY, cWidth, totalHeight);
       ctx.fillStyle = '#c8102e';
       ctx.fillRect(0, bannerY, cWidth, 4);
 
+      // Draw Mini Satellite Map Tile + Pin on bottom-left corner
+      if (hasMap) {
+        try {
+          const mapY = bannerY + Math.round((totalHeight - provisionalMapSize) / 2);
+          ctx.save();
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(padX, mapY, provisionalMapSize, provisionalMapSize, 8);
+          } else {
+            ctx.rect(padX, mapY, provisionalMapSize, provisionalMapSize);
+          }
+          ctx.clip();
+
+          // Zoom into tile centered near shop coordinates
+          const srcW = miniMap.bitmap.width || 256;
+          const srcH = miniMap.bitmap.height || 256;
+          const cropSize = Math.round(Math.min(srcW, srcH) * 0.62);
+          const halfCrop = cropSize / 2;
+          const targetPxX = miniMap.fracX * srcW;
+          const targetPxY = miniMap.fracY * srcH;
+          const sx = Math.max(0, Math.min(srcW - cropSize, targetPxX - halfCrop));
+          const sy = Math.max(0, Math.min(srcH - cropSize, targetPxY - halfCrop));
+
+          ctx.drawImage(miniMap.bitmap, sx, sy, cropSize, cropSize, padX, mapY, provisionalMapSize, provisionalMapSize);
+
+          const pinX = padX + ((targetPxX - sx) / cropSize) * provisionalMapSize;
+          const pinY = mapY + ((targetPxY - sy) / cropSize) * provisionalMapSize;
+
+          // Subtle accuracy halo
+          ctx.beginPath();
+          ctx.arc(pinX, pinY, Math.max(12, Math.round(provisionalMapSize * 0.14)), 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(200, 16, 46, 0.28)';
+          ctx.fill();
+
+          // White outer ring + Verka Red GPS dot
+          ctx.beginPath();
+          ctx.arc(pinX, pinY, 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(pinX, pinY, 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#c8102e';
+          ctx.fill();
+          ctx.restore();
+
+          // Clean border around mini-map
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(padX, mapY, provisionalMapSize, provisionalMapSize);
+        } catch (mapErr) { }
+      }
+
+      // Draw structured metadata lines
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       let cursorY = bannerY + padTop;
 
       ctx.fillStyle = '#ffffff';
       ctx.font = `bold ${sTitle}px sans-serif`;
-      ctx.fillText(titleLine, padX, cursorY);
+      ctx.fillText(titleLine, textStartX, cursorY);
       cursorY += sTitle + lineGap;
 
       ctx.fillStyle = '#fde047';
       ctx.font = `bold ${sCoord}px sans-serif`;
-      ctx.fillText(coordLine, padX, cursorY);
+      ctx.fillText(coordLine, textStartX, cursorY);
       cursorY += sCoord + lineGap;
 
       ctx.fillStyle = '#e2e8f0';
-      ctx.font = `${sDate}px sans-serif`;
-      ctx.fillText(dateTimeLine, padX, cursorY);
-      cursorY += sDate + lineGap;
+      ctx.font = `${sPlusDate}px sans-serif`;
+      ctx.fillText(plusDateLine, textStartX, cursorY);
+      cursorY += sPlusDate + lineGap;
 
       ctx.fillStyle = '#4ade80';
       ctx.font = `${baseBodySize}px sans-serif`;
       for (const lLine of locLines) {
-        ctx.fillText(lLine, padX, cursorY);
+        ctx.fillText(lLine, textStartX, cursorY);
         cursorY += baseBodySize + 3;
       }
+      cursorY += Math.max(2, lineGap - 2);
+
+      ctx.fillStyle = integrity.statusColor;
+      ctx.font = `bold ${sMeta}px sans-serif`;
+      ctx.fillText(auditMetaLine, textStartX, cursorY);
+
+      // Subtle anti-crop badge on top-right corner of the photo
+      const cornerBadge = `#${auditCode} • ${timeStr}`;
+      const cornerFontSize = Math.max(11, Math.min(15, Math.round(cWidth * 0.015)));
+      ctx.font = `bold ${cornerFontSize}px sans-serif`;
+      const tw = ctx.measureText(cornerBadge).width;
+      const cPadX = 10;
+      const cPadY = 6;
+      const boxW = tw + cPadX * 2;
+      const boxH = cornerFontSize + cPadY * 2;
+      ctx.fillStyle = 'rgba(10, 15, 22, 0.58)';
+      ctx.fillRect(cWidth - boxW - 12, 12, boxW, boxH);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.fillText(cornerBadge, cWidth - boxW - 12 + cPadX, 12 + cPadY);
+
       ctx.textBaseline = 'alphabetic';
     }
 
@@ -2617,23 +3031,18 @@
           return;
         }
 
-        // Reverse geocode locality
+        // Fetch detailed address + mini satellite map tile in parallel
         let addressName = 'Locating area…';
+        let miniMap = null;
         try {
-          const geoUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${gpsFix.lat}&lon=${gpsFix.lon}&zoom=18&addressdetails=1`;
-          const res = await fetch(geoUrl, { headers: { 'Accept': 'application/json' } });
-          const gData = await res.json();
-          if (gData && gData.address) {
-            const a = gData.address;
-            const parts = [
-              a.village || a.town || a.suburb || a.road || '',
-              a.tehsil || a.county || '',
-              a.state_district || a.district || '',
-              a.state || '',
-              a.postcode || ''
-            ].filter(p => p.trim() !== '');
-            addressName = parts.length > 0 ? parts.join(', ') : (gData.display_name || 'Area identified');
-          }
+          const [addrResult, mapTileResult] = await Promise.allSettled([
+            resolveDetailedAddress(gpsFix.lat, gpsFix.lon),
+            fetchMiniMapTile(gpsFix.lat, gpsFix.lon)
+          ]);
+          addressName = (addrResult.status === 'fulfilled' && addrResult.value)
+            ? addrResult.value
+            : `Lat: ${gpsFix.lat.toFixed(5)}, Lon: ${gpsFix.lon.toFixed(5)}`;
+          miniMap = (mapTileResult.status === 'fulfilled') ? mapTileResult.value : null;
         } catch (e) {
           addressName = `Lat: ${gpsFix.lat.toFixed(5)}, Lon: ${gpsFix.lon.toFixed(5)}`;
         }
@@ -2641,14 +3050,32 @@
         const staffId = ensureStaffIdentity() || staffIdInput.value.trim() || 'Field Staff';
         const centerCode = centerCodeInput.value.trim() || 'Center';
         const compassStr = getCompassString();
+        const plusCode = encodePlusCode(gpsFix.lat, gpsFix.lon);
+        const auditCode = generateAuditCode(gpsFix.ts);
+        const integrity = evaluateAuditIntegrity(gpsFix);
+        const visitType = selectedVisitType || 'Field Audit';
 
-        drawAuditWatermarkOnCanvas(canvas, cWidth, cHeight, gpsFix, addressName, staffId, centerCode, compassStr);
+        drawAuditWatermarkOnCanvas(canvas, cWidth, cHeight, gpsFix, addressName, staffId, centerCode, compassStr, {
+          visitType,
+          auditCode,
+          plusCode,
+          integrity,
+          miniMap
+        });
+
+        if (miniMap && miniMap.bitmap && typeof miniMap.bitmap.close === 'function') {
+          try { miniMap.bitmap.close(); } catch (e) { }
+        }
 
         // JPEG quality 0.75 compression
         const finalPhotoData = canvas.toDataURL('image/jpeg', 0.75);
 
         stagedAuditData = {
           id: Date.now(),
+          auditCode: auditCode,
+          plusCode: plusCode,
+          visitType: visitType,
+          integrityFlags: integrity.flags,
           photo: finalPhotoData,
           lat: gpsFix.lat,
           lon: gpsFix.lon,
@@ -2915,13 +3342,17 @@
       // Build payload outside try so Safari no-cors fallback can reuse it if GET probe passes
       const cleanBase64 = photoDataUrl.replace(/^data:image\/\w+;base64,/, '');
       const safeShopName = (metadata.centerCode || metadata.staffId || 'Shop').replace(/[^a-zA-Z0-9_-]/g, '_');
-      const fileName = `${safeShopName}_Photo_${Date.now()}.jpg`;
+      const codeTag = metadata.auditCode ? metadata.auditCode.replace(/[^a-zA-Z0-9_-]/g, '_') : ('Photo_' + Date.now());
+      const fileName = `${safeShopName}_${codeTag}.jpg`;
       const accMeters = Math.round(metadata.acc);
 
       const payload = {
         base64Photo: cleanBase64,
         fileName: fileName,
         mimeType: 'image/jpeg',
+        auditCode: metadata.auditCode || '',
+        plusCode: metadata.plusCode || '',
+        visitType: metadata.visitType || '',
         gpsAccuracy: accMeters + ' m',
         accuracy: accMeters,
         latitude: metadata.lat,
@@ -3148,10 +3579,20 @@
       }
     }
 
+    let selectedVisitType = 'Field Audit';
+
+    function setActiveVisitChip(visitValue) {
+      selectedVisitType = visitValue || 'Field Audit';
+      document.querySelectorAll('#visitChipsRow .visit-chip').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.visit === selectedVisitType);
+      });
+    }
+
     function saveStaffProfile() {
       const profile = {
         staffId: staffIdInput.value.trim(),
-        centerCode: centerCodeInput.value.trim()
+        centerCode: centerCodeInput.value.trim(),
+        visitType: selectedVisitType
       };
       localStorage.setItem('verka_staff_profile', JSON.stringify(profile));
       updateStaffBadgeUI();
@@ -3178,7 +3619,15 @@
         const profile = JSON.parse(localStorage.getItem('verka_staff_profile') || '{}');
         if (profile.staffId) staffIdInput.value = profile.staffId;
         if (profile.centerCode) centerCodeInput.value = profile.centerCode;
+        if (profile.visitType) setActiveVisitChip(profile.visitType);
       } catch (e) { }
+
+      document.querySelectorAll('#visitChipsRow .visit-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          setActiveVisitChip(btn.dataset.visit);
+          saveStaffProfile();
+        });
+      });
 
       // 2. Auto-configure from personalized URL parameters (?staff=Gurpreet&center=Booth42)
       try {
@@ -3270,6 +3719,9 @@
     }
 
     function handleContinuousGpsUpdate(pos) {
+      // Ignore stale OS cached readings older than 12s
+      if (pos.timestamp && (Date.now() - pos.timestamp > 12000)) return;
+
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
       const acc = Math.round(pos.coords.accuracy);
@@ -3284,13 +3736,22 @@
         ts: pos.timestamp || Date.now()
       };
 
-      // Keep best accuracy fix or replace if current is fresh and better
-      if (!latestFix || fix.acc <= latestFix.acc || (Date.now() - latestFix.ts > 15000)) {
+      // If staff moved >40m from previous fix, flush old samples so old road/village never blends with new location
+      if (latestFix && haversineMeters(latestFix.lat, latestFix.lon, fix.lat, fix.lon) > 40) {
+        samples = [];
+        gpsStreak = 0;
+        isGpsConverged = false;
+        latestFix = fix;
+      } else if (!latestFix || fix.acc <= latestFix.acc || (Date.now() - latestFix.ts > 10000) || (latestFix.acc > 35 && fix.acc <= 35)) {
         latestFix = fix;
       }
 
-      // Add to sample pool if reasonable quality (ignore 500m cell tower jumps if we already have satellite fixes)
-      if (acc <= 60 || samples.length === 0) {
+      // Discard old >12s samples and never mix >35m coarse tower fixes with satellite fixes
+      samples = samples.filter(s => (Date.now() - s.ts <= 12000));
+      if (acc <= 35 || samples.length === 0) {
+        if (acc <= 35) {
+          samples = samples.filter(s => s.acc <= 35);
+        }
         samples.push(fix);
         if (samples.length > 8) samples.shift();
       }
@@ -3469,7 +3930,8 @@
       let bestAlt = null;
 
       for (const s of sampleList) {
-        const w = 1 / (s.acc * s.acc);
+        const safeAcc = Math.max(1, s.acc || 10);
+        const w = 1 / (safeAcc * safeAcc);
         sumLat += s.lat * w;
         sumLon += s.lon * w;
         sumWeight += w;
@@ -3680,31 +4142,15 @@
       }, 100);
     }
 
-    // Reverse Geocoding via OpenStreetMap Nominatim
+    // Reverse Geocoding via dual OpenStreetMap Nominatim + BigDataCloud helper
     function fetchReverseGeocode(lat, lon) {
       addressText.className = 'address-text loading';
-      addressText.textContent = 'Identifying village / area name…';
+      addressText.textContent = 'Identifying exact road / village / area…';
 
-      const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`;
-
-      fetch(url, { headers: { 'Accept': 'application/json' } })
-        .then(res => res.json())
-        .then(data => {
+      resolveDetailedAddress(lat, lon)
+        .then(addr => {
           addressText.className = 'address-text';
-          if (data && data.address) {
-            const a = data.address;
-            const parts = [
-              a.village || a.town || a.suburb || a.neighbourhood || a.road || '',
-              a.tehsil || a.county || '',
-              a.state_district || a.district || '',
-              a.state || '',
-              a.postcode || ''
-            ].filter(p => p.trim() !== '');
-
-            addressText.textContent = parts.length > 0 ? parts.join(', ') : (data.display_name || 'Address identified');
-          } else {
-            addressText.textContent = 'Coordinates: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
-          }
+          addressText.textContent = addr;
         })
         .catch(() => {
           addressText.className = 'address-text';
