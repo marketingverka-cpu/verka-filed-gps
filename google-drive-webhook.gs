@@ -77,26 +77,9 @@ function doPost(e) {
     var fileUrl = file.getUrl();
     var fileId = file.getId();
 
-    // If script is attached to a Google Sheet, optionally append record to active sheet:
-    try {
-      var ss = SpreadsheetApp.getActiveSpreadsheet();
-      if (ss) {
-        var sheet = ss.getActiveSheet();
-        var accVal = data.gpsAccuracy || (data.accuracy ? (data.accuracy + " m") : (data.acc ? (data.acc + " m") : ""));
-        sheet.appendRow([
-          new Date(),
-          data.staffId || "",
-          data.centerCode || "",
-          data.lat || data.latitude || "",
-          data.lon || data.longitude || "",
-          accVal,
-          data.address || "",
-          fileUrl
-        ]);
-      }
-    } catch (sheetErr) {
-      // Standalone script mode - ignore sheet errors
-    }
+    // Note: Do not append rows to Google Sheets here so all Form columns
+    // (Name, Area, Latitude, Longitude, Maps Link, etc.) come exclusively
+    // from Google Form submissions.
 
     // Return success JSON
     return ContentService.createTextOutput(JSON.stringify({
