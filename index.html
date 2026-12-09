@@ -2056,6 +2056,13 @@
       CONFIG.ENABLE_DRIVE_WEBHOOK = true;
     }
 
+    // Ensure only Latitude, Longitude & Google Maps Link are pre-filled on Google Form
+    CONFIG.STAFF_ENTRY_ID = "";
+    CONFIG.CENTER_ENTRY_ID = "";
+    CONFIG.ACCURACY_ENTRY_ID = "";
+    CONFIG.TIMESTAMP_ENTRY_ID = "";
+    CONFIG.PHOTO_ENTRY_ID = "";
+
     // Check URL param ?test=1
     if (new URLSearchParams(location.search).get('test') === '1') {
       CONFIG.TEST_MODE = true;
@@ -3595,8 +3602,8 @@
 
     function saveStaffProfile() {
       const profile = {
-        staffId: staffIdInput.value.trim(),
-        centerCode: centerCodeInput.value.trim(),
+        staffId: '',
+        centerCode: '',
         visitType: selectedVisitType
       };
       localStorage.setItem('verka_staff_profile', JSON.stringify(profile));
@@ -3610,12 +3617,13 @@
     function init() {
       if (CONFIG.TEST_MODE) testBadge.style.display = 'inline-block';
 
-      // 1. Restore staff info from phone's local storage
+      // 1. Restore visit type only (Name & Area come from Google Form, clear any stale localStorage staffId)
+      staffIdInput.value = '';
+      centerCodeInput.value = '';
       try {
         const profile = JSON.parse(localStorage.getItem('verka_staff_profile') || '{}');
-        if (profile.staffId) staffIdInput.value = profile.staffId;
-        if (profile.centerCode) centerCodeInput.value = profile.centerCode;
         if (profile.visitType) setActiveVisitChip(profile.visitType);
+        if (profile.staffId || profile.centerCode) saveStaffProfile();
       } catch (e) { }
 
       document.querySelectorAll('#visitChipsRow .visit-chip').forEach(btn => {
