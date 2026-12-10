@@ -30,7 +30,7 @@ When a staff member opens `https://storied-dango-9a0cac.netlify.app/` and taps *
    - Saves a local backup copy into browser IndexedDB (`VerkaFieldAuditDB` → `audit_photos`), and optionally downloads a copy to phone storage (`AUTO_SAVE_TO_DEVICE: true`).
 6. **Automatic Upload to Google Apps Script (`uploadPhotoToGoogleDrive`)**
    - Sends an HTTPS `POST` request (`Content-Type: text/plain;charset=utf-8` to avoid CORS preflight failure) to:
-     `https://script.google.com/macros/s/AKfycbwx3SnQtb6gRSLmQK8hYRjcEToAZgHhOSw0FA8KTlX3p5P6K86KFZjxQr5h_dJkvBHh/exec`
+     `https://script.google.com/macros/s/AKfycbzX4rkS5iTyz1A1ulUOerSRLlC8oWT1O8wFKertJn_962u2LKGRJdPQftJehmSlIjzQ/exec`
    - Sends JSON containing `base64Photo`, `photoBase64`, `image`, `fileName` (`<Shop>_Photo_<TIMESTAMP>.jpg`), `filename`, `mimeType`, `gpsAccuracy`, `accuracy`, `latitude`/`lat`, `longitude`/`lon`, `staffId`, `centerCode`, `shopName`, `address`, `rowNumber`, and `timestamp`.
 7. **Google Apps Script Saves File to Google Drive (`doPost` in `google-drive-webhook.gs`)**
    - Decodes the Base64 JPEG (`Utilities.base64Decode`).

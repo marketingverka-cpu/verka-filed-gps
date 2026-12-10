@@ -4,7 +4,7 @@ A mobile-first, single-file field audit and geotagging web app built for Verka D
 
 - **Live Site:** `https://storied-dango-9a0cac.netlify.app/`
 - **Target Google Drive Folder ID:** `1cLqyQTtGvfZ0pGPG5GXTKtwWXFtbtaSU`
-- **Google Apps Script Backend:** `https://script.google.com/macros/s/AKfycbwx3SnQtb6gRSLmQK8hYRjcEToAZgHhOSw0FA8KTlX3p5P6K86KFZjxQr5h_dJkvBHh/exec`
+- **Google Apps Script Backend:** `https://script.google.com/macros/s/AKfycbzX4rkS5iTyz1A1ulUOerSRLlC8oWT1O8wFKertJn_962u2LKGRJdPQftJehmSlIjzQ/exec`
 - **Google Form Base URL:** `https://docs.google.com/forms/d/e/1FAIpQLSdv2FijSI1VQ20bRFpcAUKSCy2qRx-U_o6-HuGt6F3lkFJu-A/viewform`
 
 ---
@@ -80,7 +80,7 @@ Configured in `DEFAULT_CONFIG` inside `verka-gps-tracker.html` (and editable in 
 | `STAFF_ENTRY_ID` | `""` *(optional)* |
 | `CENTER_ENTRY_ID` | `""` *(optional)* |
 | `PHOTO_ENTRY_ID` | `""` *(optional)* |
-| `DRIVE_WEBHOOK_URL` | `https://script.google.com/macros/s/AKfycbwx3SnQtb6gRSLmQK8hYRjcEToAZgHhOSw0FA8KTlX3p5P6K86KFZjxQr5h_dJkvBHh/exec` |
+| `DRIVE_WEBHOOK_URL` | `https://script.google.com/macros/s/AKfycbzX4rkS5iTyz1A1ulUOerSRLlC8oWT1O8wFKertJn_962u2LKGRJdPQftJehmSlIjzQ/exec` |
 
 ---
 

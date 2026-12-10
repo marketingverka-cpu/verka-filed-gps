@@ -2028,7 +2028,7 @@
       STAFF_ENTRY_ID: "",      // Optional: entry.XXXX for Staff ID/Name
       CENTER_ENTRY_ID: "",      // Optional: entry.XXXX for Center/Society Code
       PHOTO_ENTRY_ID: "",      // Optional: entry.XXXX for Photo URL / ID
-      DRIVE_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbwx3SnQtb6gRSLmQK8hYRjcEToAZgHhOSw0FA8KTlX3p5P6K86KFZjxQr5h_dJkvBHh/exec",
+      DRIVE_WEBHOOK_URL: "https://script.google.com/macros/s/AKfycbzX4rkS5iTyz1A1ulUOerSRLlC8oWT1O8wFKertJn_962u2LKGRJdPQftJehmSlIjzQ/exec",
       ENABLE_DRIVE_WEBHOOK: true,  // Enabled: uploads stamped photo to Google Drive directly
       AUTO_SAVE_TO_DEVICE: false,  // Disabled when saving directly to Drive (no extra phone download prompt)
       AUTO_SUBMIT: false,   // If true, automatically submits as soon as GPS achieves target lock
@@ -2049,7 +2049,8 @@
     // Ensure active backend endpoint is always set and migrate deprecated URLs
     const DEPRECATED_WEBHOOK_URLS = [
       "https://script.google.com/macros/s/AKfycbwQ1HrUrUU-M8rLrOR51JYTb2GH72xKultGQOoRv_dcYLtbRB4FQApi-yNYDAccilrT/exec",
-      "https://script.google.com/macros/s/AKfycbwRraFTvxOOcsaH5kyIISOmf3i-TwcPZvKSUZM0DHwLdsK8Ai6tCvzdKtAXq0w19OME/exec"
+      "https://script.google.com/macros/s/AKfycbwRraFTvxOOcsaH5kyIISOmf3i-TwcPZvKSUZM0DHwLdsK8Ai6tCvzdKtAXq0w19OME/exec",
+      "https://script.google.com/macros/s/AKfycbwx3SnQtb6gRSLmQK8hYRjcEToAZgHhOSw0FA8KTlX3p5P6K86KFZjxQr5h_dJkvBHh/exec"
     ];
     if (!CONFIG.DRIVE_WEBHOOK_URL || CONFIG.DRIVE_WEBHOOK_URL.trim() === '' || DEPRECATED_WEBHOOK_URLS.includes(CONFIG.DRIVE_WEBHOOK_URL.trim())) {
       CONFIG.DRIVE_WEBHOOK_URL = DEFAULT_CONFIG.DRIVE_WEBHOOK_URL;
